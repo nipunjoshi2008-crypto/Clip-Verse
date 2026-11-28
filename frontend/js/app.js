@@ -10,6 +10,7 @@ document.addEventListener("DOMContentLoaded", () => {
   loadStats();
   loadDashboardProjects();
   loadSettings();
+  initScrollVideoEngine();
   lucide.createIcons();
 
   // Check if URL has hash route
@@ -26,8 +27,8 @@ function navigate(viewName) {
   window.location.hash = viewName;
   document.querySelectorAll(".view-panel").forEach(p => p.classList.add("hidden"));
   document.querySelectorAll(".nav-btn").forEach(b => {
-    b.classList.remove("text-white", "bg-indigo-600", "shadow-sm");
-    b.classList.add("text-gray-400");
+    b.classList.remove("text-white", "bg-[#111111]", "shadow-sm");
+    b.classList.add("text-[#707070]");
   });
 
   const targetView = document.getElementById(`view-${viewName}`);
@@ -35,8 +36,8 @@ function navigate(viewName) {
 
   const targetNav = document.getElementById(`nav-${viewName}`);
   if (targetNav) {
-    targetNav.classList.remove("text-gray-400");
-    targetNav.classList.add("text-white", "bg-indigo-600", "shadow-sm");
+    targetNav.classList.remove("text-[#707070]");
+    targetNav.classList.add("text-white", "bg-[#111111]", "shadow-sm");
   }
 
   // Load specific data when view is opened
@@ -119,7 +120,7 @@ async function loadDashboardProjects() {
       const durStr = `${mins}m ${secs}s`;
       const sizeMb = ((p.file_size || 0) / (1024 * 1024)).toFixed(1);
 
-      let statusBadge = `<span class="bg-indigo-500/10 text-indigo-400 border border-indigo-500/30 px-2 py-0.5 rounded text-[10px] font-semibold">${p.status}</span>`;
+      let statusBadge = `<span class="bg-[#F1F1F1] text-[#111111] border border-[#E7E7E7] px-2.5 py-0.5 rounded-full text-[10px] font-semibold">${p.status}</span>`;
       if (p.status === "completed") {
         statusBadge = `<span class="bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded text-[10px] font-semibold">Completed</span>`;
       } else if (p.status === "processing") {
@@ -133,7 +134,7 @@ async function loadDashboardProjects() {
         : "";
 
       return `
-        <div class="studio-card p-5 flex flex-col justify-between hover:border-indigo-500/40 transition">
+        <div class="studio-card p-5 flex flex-col justify-between hover:border-[#111111] transition bg-white border border-[#E7E7E7] rounded-2xl">
           <div class="space-y-2">
             <div class="flex items-center justify-between">
               <div class="flex items-center space-x-1.5">
@@ -149,7 +150,7 @@ async function loadDashboardProjects() {
             </div>
           </div>
           <div class="pt-4 mt-3 border-t border-white/5 flex items-center justify-between">
-            <button onclick="openProject('${p.id}')" class="text-xs font-semibold text-indigo-400 hover:text-indigo-300 flex items-center space-x-1">
+            <button onclick="openProject('${p.id}')" class="text-xs font-semibold text-[#111111] hover:text-[#707070] flex items-center space-x-1">
               <span>Open Project</span>
               <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
             </button>
@@ -222,9 +223,9 @@ function setTargetClipsCount(count) {
     const pill = document.getElementById(`pill-count-${n}`);
     if (pill) {
       if (n === count) {
-        pill.className = "count-pill py-2.5 px-2 rounded-xl border border-indigo-500 bg-indigo-600/30 text-white font-bold text-xs flex flex-col items-center justify-center transition shadow-sm hover:scale-[1.02]";
+        pill.className = "count-pill py-2.5 px-2 rounded-xl border border-[#111111] bg-[#111111] text-white font-bold text-xs flex flex-col items-center justify-center transition shadow-sm hover:scale-[1.02]";
       } else {
-        pill.className = "count-pill py-2.5 px-2 rounded-xl border border-white/10 bg-[#0a0f1d] hover:bg-white/5 text-gray-300 font-semibold text-xs flex flex-col items-center justify-center transition hover:scale-[1.02]";
+        pill.className = "count-pill py-2.5 px-2 rounded-xl border border-[#E7E7E7] bg-white hover:bg-[#F8F8F8] text-[#111111] font-semibold text-xs flex flex-col items-center justify-center transition hover:scale-[1.02]";
       }
     }
   });
@@ -329,7 +330,7 @@ function handleVideoDragOver(event) {
   event.stopPropagation();
   const dz = document.getElementById("video-dropzone");
   if (dz) {
-    dz.classList.add("border-indigo-400", "bg-indigo-500/10");
+    dz.classList.add("border-[#111111]", "bg-[#F1F1F1]");
   }
 }
 
@@ -338,7 +339,7 @@ function handleVideoDragLeave(event) {
   event.stopPropagation();
   const dz = document.getElementById("video-dropzone");
   if (dz) {
-    dz.classList.remove("border-indigo-400", "bg-indigo-500/10");
+    dz.classList.remove("border-[#111111]", "bg-[#F1F1F1]");
   }
 }
 
@@ -347,7 +348,7 @@ function handleVideoDrop(event) {
   event.stopPropagation();
   const dz = document.getElementById("video-dropzone");
   if (dz) {
-    dz.classList.remove("border-indigo-400", "bg-indigo-500/10");
+    dz.classList.remove("border-[#111111]", "bg-[#F1F1F1]");
   }
 
   const files = event.dataTransfer && event.dataTransfer.files;
@@ -447,10 +448,10 @@ async function submitVideoFileUpload() {
 
 function selectPreset(btn, preset) {
   document.querySelectorAll(".preset-btn").forEach(b => {
-    b.classList.remove("border-indigo-500/40", "bg-indigo-500/10", "text-indigo-300");
+    b.classList.remove("border-[#111111]", "bg-[#111111]", "text-white");
     b.classList.add("border-white/10", "bg-[#0a0f1d]", "text-gray-400");
   });
-  btn.classList.add("border-indigo-500/40", "bg-indigo-500/10", "text-indigo-300");
+  btn.classList.add("border-[#111111]", "bg-[#111111]", "text-white");
   btn.classList.remove("border-white/10", "bg-[#0a0f1d]", "text-gray-400");
 }
 
@@ -463,7 +464,7 @@ function selectLayoutStrategy(strategy) {
     const pill = document.getElementById(`layout-pill-${s}`);
     if (!pill) return;
     if (s === strategy) {
-      pill.className = "layout-pill py-2 px-2.5 rounded-xl border border-indigo-500 bg-indigo-600/30 text-white font-bold text-xs flex items-center justify-center space-x-1.5 transition hover:scale-[1.02] shadow-sm";
+      pill.className = "layout-pill py-2 px-2.5 rounded-xl border border-[#111111] bg-[#111111] text-white font-bold text-xs flex items-center justify-center space-x-1.5 transition hover:scale-[1.02] shadow-sm";
     } else {
       pill.className = "layout-pill py-2 px-2.5 rounded-xl border border-white/10 bg-[#0a0f1d] hover:bg-white/5 text-gray-400 font-semibold text-xs flex items-center justify-center space-x-1.5 transition hover:scale-[1.02]";
     }
@@ -544,7 +545,7 @@ async function fetchAndAnalyzeLink() {
   const originalBtnHtml = btn ? btn.innerHTML : "";
   if (btn) {
     btn.disabled = true;
-    btn.innerHTML = `<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin text-indigo-400"></i><span>Fetching...</span>`;
+    btn.innerHTML = `<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin text-[#111111]"></i><span>Fetching...</span>`;
     lucide.createIcons();
   }
 
@@ -812,7 +813,7 @@ function connectProjectEvents(projectId) {
   if (liveContainer) {
     liveContainer.innerHTML = `
       <div id="live-clip-empty-placeholder" class="col-span-full py-8 text-center text-gray-500 space-y-2">
-        <i data-lucide="loader" class="w-6 h-6 mx-auto animate-spin text-indigo-400"></i>
+        <i data-lucide="loader" class="w-6 h-6 mx-auto animate-spin text-[#111111]"></i>
         <p class="text-xs">Analyzing timeline signals... First clip will appear right here momentarily.</p>
       </div>
     `;
@@ -954,7 +955,7 @@ function connectProjectEvents(projectId) {
       if (event.message && terminal) {
         const time = new Date().toLocaleTimeString();
         const line = document.createElement("div");
-        line.innerHTML = `<span class="text-gray-500">[${time}]</span> <span class="text-indigo-300 font-semibold">[${event.stage || 'STAGE'}]</span> ${escapeHtml(event.message)}`;
+        line.innerHTML = `<span class="text-gray-500">[${time}]</span> <span class="text-[#111111] font-semibold">[${event.stage || 'STAGE'}]</span> ${escapeHtml(event.message)}`;
         terminal.appendChild(line);
         terminal.scrollTop = terminal.scrollHeight;
       }
@@ -1024,8 +1025,8 @@ function updateParallelWorkerCard(name, state) {
 
   const normalized = (state || "pending").toLowerCase();
   if (normalized === "running" || normalized === "active") {
-    card.className = "p-3.5 rounded-xl border border-indigo-500 bg-indigo-500/10 flex flex-col justify-between space-y-2 transition shadow-sm shadow-indigo-500/10";
-    badge.className = "px-2 py-0.5 rounded-md text-[10px] font-bold bg-indigo-500/30 text-indigo-300 animate-pulse";
+    card.className = "p-3.5 rounded-xl border border-[#111111] bg-[#F8F8F8] flex flex-col justify-between space-y-2 transition shadow-sm";
+    badge.className = "px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#111111] text-white animate-pulse";
     badge.innerText = "Running";
   } else if (normalized === "done" || normalized === "completed") {
     card.className = "p-3.5 rounded-xl border border-emerald-500/30 bg-emerald-500/5 flex flex-col justify-between space-y-2 transition";
@@ -1071,7 +1072,7 @@ function appendLiveStreamedClip(clip, readyCount, totalCount) {
   const score = clip.score ? Math.round(clip.score) : 95;
 
   const card = document.createElement("div");
-  card.className = "studio-card overflow-hidden bg-[#11182c] border border-emerald-500/30 hover:border-indigo-500 transition shadow-xl rounded-xl flex flex-col justify-between";
+  card.className = "studio-card overflow-hidden bg-white border border-[#E7E7E7] hover:border-[#111111] transition shadow-md rounded-2xl flex flex-col justify-between";
   card.id = `live-clip-card-${clip.id}`;
 
   card.innerHTML = `
@@ -1094,7 +1095,7 @@ function appendLiveStreamedClip(clip, readyCount, totalCount) {
     </div>
     <div class="p-3.5 space-y-2">
       <div class="flex items-center justify-between text-[11px] text-gray-400">
-        <span class="font-mono text-indigo-300">#${clip.index || streamedClipsSet.size} • ${durationStr}</span>
+        <span class="font-mono text-[#111111]">#${clip.index || streamedClipsSet.size} • ${durationStr}</span>
         <span class="text-emerald-400 font-semibold flex items-center space-x-1">
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
           <span>Ready to Watch</span>
@@ -1157,11 +1158,11 @@ function updatePipelineStagesUI(currentStage, status) {
       statusText.className = "text-[9px] text-emerald-400 stage-status";
     } else if (idx === currIdx) {
       // Active stage
-      el.className = "stage-step p-3 rounded-xl border border-indigo-500 bg-indigo-500/10 text-center space-y-1 stage-active-pulse";
-      icon.className = "stage-icon w-8 h-8 mx-auto rounded-lg bg-indigo-600 text-white flex items-center justify-center text-xs font-bold animate-pulse";
+      el.className = "stage-step p-3 rounded-xl border border-[#111111] bg-[#F8F8F8] text-center space-y-1 stage-active-pulse";
+      icon.className = "stage-icon w-8 h-8 mx-auto rounded-lg bg-[#111111] text-white flex items-center justify-center text-xs font-bold animate-pulse";
       icon.innerText = idx + 1;
       statusText.innerText = (currentStage === "downloading") ? "Downloading" : "Active";
-      statusText.className = "text-[9px] text-indigo-400 font-bold stage-status";
+      statusText.className = "text-[9px] text-[#111111] font-bold stage-status";
     } else {
       // Pending stage
       el.className = "stage-step p-3 rounded-xl border border-white/5 bg-[#090e1c] text-center space-y-1 opacity-50";
@@ -1225,7 +1226,7 @@ async function loadProjectClips(projectId) {
       const videoSrc = c.rendered_clip_path ? `/media/clips/${c.id}.mp4` : '';
 
       gallery.innerHTML = `
-        <div class="col-span-full studio-card p-6 sm:p-8 bg-gradient-to-br from-[#12192e] to-[#0c1222] border-indigo-500/40 shadow-2xl">
+        <div class="col-span-full studio-card p-6 sm:p-8 bg-white border border-[#E7E7E7] shadow-lg rounded-2xl">
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             
             <!-- Left: 9:16 Vertical Video Player (5 cols) -->
@@ -1235,7 +1236,7 @@ async function loadProjectClips(projectId) {
                   <video src="${videoSrc}" class="w-full h-full object-contain" controls autoplay muted preload="auto" playsinline></video>
                 ` : `
                   <div class="absolute inset-0 flex flex-col items-center justify-center p-6 text-center">
-                    <i data-lucide="loader-2" class="w-10 h-10 text-indigo-400 animate-spin mb-3"></i>
+                    <i data-lucide="loader-2" class="w-10 h-10 text-[#111111] animate-spin mb-3"></i>
                     <p class="text-sm font-semibold text-white">Rendering 9:16 Vertical Short...</p>
                   </div>
                 `}
@@ -1253,7 +1254,7 @@ async function loadProjectClips(projectId) {
                   <i data-lucide="flame" class="w-3.5 h-3.5"></i>
                   <span>VIRAL SCORE: ${c.engagement_score || 95}/100</span>
                 </span>
-                <span class="bg-indigo-500/10 text-indigo-300 border border-indigo-500/30 px-2.5 py-1 rounded-full text-xs font-semibold">
+                <span class="bg-[#F1F1F1] text-[#111111] border border-[#E7E7E7] px-2.5 py-1 rounded-full text-xs font-semibold">
                   ${c.duration.toFixed(1)}s • Vertical 9:16
                 </span>
                 <span class="bg-white/5 text-gray-400 border border-white/10 px-2.5 py-1 rounded-full text-xs font-mono">
@@ -1269,7 +1270,7 @@ async function loadProjectClips(projectId) {
 
               <!-- Hook Banner Box -->
               ${c.hook ? `
-                <div class="p-4 rounded-xl bg-gradient-to-r from-amber-500/10 via-indigo-500/10 to-transparent border-l-4 border-amber-400 space-y-1">
+                <div class="p-4 rounded-xl bg-[#F8F8F8] border-l-4 border-[#111111] space-y-1">
                   <div class="text-[10px] font-bold text-amber-400 uppercase tracking-wider flex items-center space-x-1">
                     <i data-lucide="zap" class="w-3 h-3"></i>
                     <span>Opening 3-Second Hook</span>
@@ -1286,7 +1287,7 @@ async function loadProjectClips(projectId) {
 
               <!-- Action Buttons -->
               <div class="pt-4 border-t border-white/10 flex flex-wrap items-center gap-3">
-                <a href="/api/clips/${c.id}/download" download class="px-6 py-3 rounded-xl bg-gradient-to-r from-emerald-600 via-teal-600 to-indigo-600 hover:opacity-95 text-white font-bold text-sm flex items-center space-x-2 shadow-lg shadow-emerald-600/25 transition">
+                <a href="/api/clips/${c.id}/download" download class="btn-primary px-6 py-3 text-sm flex items-center space-x-2">
                   <i data-lucide="download" class="w-4 h-4"></i>
                   <span>Download MP4 Clip</span>
                 </a>
@@ -1307,7 +1308,7 @@ async function loadProjectClips(projectId) {
         exportList.innerHTML = `
           <div class="studio-card p-4 flex items-center justify-between bg-[#11182c]">
             <div class="flex items-center space-x-4">
-              <div class="w-8 h-8 rounded-lg bg-indigo-500/20 text-indigo-400 flex items-center justify-center font-bold text-xs">
+              <div class="w-8 h-8 rounded-lg bg-[#F1F1F1] text-[#111111] border border-[#E7E7E7] flex items-center justify-center font-bold text-xs">
                 #1
               </div>
               <div>
@@ -1322,7 +1323,7 @@ async function loadProjectClips(projectId) {
               </div>
             </div>
             <div class="flex items-center space-x-3">
-              <a href="/api/clips/${c.id}/download" download class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs flex items-center space-x-1.5 shadow-md transition">
+              <a href="/api/clips/${c.id}/download" download class="btn-primary px-4 py-2 text-xs flex items-center space-x-1.5">
                 <i data-lucide="download" class="w-3.5 h-3.5"></i>
                 <span>Download MP4</span>
               </a>
@@ -1345,16 +1346,16 @@ async function loadProjectClips(projectId) {
       const videoSrc = c.rendered_clip_path ? `/media/clips/${c.id}.mp4` : '';
 
       return `
-        <div class="studio-card overflow-hidden flex flex-col justify-between hover:border-indigo-500/50 transition">
+        <div class="studio-card overflow-hidden flex flex-col justify-between hover:border-[#111111] transition bg-white border border-[#E7E7E7] rounded-2xl">
           <!-- Video Preview Container -->
           <div class="relative bg-black aspect-video flex items-center justify-center overflow-hidden border-b border-white/5">
             ${videoSrc ? `
               <video src="${videoSrc}" class="w-full h-full object-cover" controls preload="metadata"></video>
             ` : `
               <div class="text-center p-4">
-                <i data-lucide="sparkles" class="w-7 h-7 mx-auto text-indigo-400 mb-1"></i>
+                <i data-lucide="sparkles" class="w-7 h-7 mx-auto text-amber-500 mb-1"></i>
                 <span class="text-xs text-gray-300 font-medium block">Ready to Render (9:16)</span>
-                <button onclick="renderSpecificClip('${c.id}')" id="btn-render-${c.id}" class="mt-2 px-3 py-1 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-semibold shadow transition inline-flex items-center space-x-1">
+                <button onclick="renderSpecificClip('${c.id}')" id="btn-render-${c.id}" class="mt-2 px-3 py-1 btn-primary text-xs inline-flex items-center space-x-1">
                   <i data-lucide="play" class="w-3 h-3"></i>
                   <span>Render Clip</span>
                 </button>
@@ -1375,7 +1376,7 @@ async function loadProjectClips(projectId) {
               
               <!-- Hook Callout Box -->
               ${c.hook ? `
-                <div class="bg-indigo-500/10 border-l-2 border-indigo-400 p-2 rounded-r text-xs text-indigo-200 italic line-clamp-2">
+                <div class="bg-[#F8F8F8] border-l-2 border-[#111111] p-2 rounded-r text-xs text-[#111111] italic line-clamp-2">
                   "${escapeHtml(c.hook)}"
                 </div>
               ` : ''}
@@ -1389,7 +1390,7 @@ async function loadProjectClips(projectId) {
               </span>
 
               <div class="flex items-center space-x-2">
-                <button onclick="openClipInEditor('${c.id}')" class="px-2.5 py-1.5 rounded-lg bg-indigo-600/20 text-indigo-400 hover:bg-indigo-600 hover:text-white text-xs font-semibold transition flex items-center space-x-1">
+                <button onclick="openClipInEditor('${c.id}')" class="px-2.5 py-1.5 rounded-lg bg-[#F1F1F1] text-[#111111] hover:bg-[#111111] hover:text-white text-xs font-semibold transition flex items-center space-x-1">
                   <i data-lucide="sliders" class="w-3.5 h-3.5"></i>
                   <span>Edit</span>
                 </button>
@@ -1410,7 +1411,7 @@ async function loadProjectClips(projectId) {
         return `
           <div class="studio-card p-4 flex items-center justify-between bg-[#11182c]">
             <div class="flex items-center space-x-4">
-              <div class="w-8 h-8 rounded-lg bg-indigo-500/20 text-indigo-400 flex items-center justify-center font-bold text-xs">
+              <div class="w-8 h-8 rounded-lg bg-[#F1F1F1] text-[#111111] border border-[#E7E7E7] flex items-center justify-center font-bold text-xs">
                 #${c.clip_index}
               </div>
               <div>
@@ -1431,7 +1432,7 @@ async function loadProjectClips(projectId) {
               <button onclick="openClipInEditor('${c.id}')" class="text-xs text-gray-400 hover:text-white px-3 py-1.5 rounded-lg border border-white/10 transition">
                 Customize
               </button>
-              <a href="/api/clips/${c.id}/download" download class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs flex items-center space-x-1.5 shadow-md transition">
+              <a href="/api/clips/${c.id}/download" download class="btn-primary px-4 py-2 text-xs flex items-center space-x-1.5">
                 <i data-lucide="download" class="w-3.5 h-3.5"></i>
                 <span>Download MP4</span>
               </a>
@@ -1507,7 +1508,7 @@ function populateEditorClipPills(clips) {
 
   container.innerHTML = clips.map(c => {
     const isSelected = c.id === currentEditingClipId;
-    const activeClass = isSelected ? "bg-indigo-600 text-white shadow-sm" : "bg-[#0a0f1d] text-gray-400 hover:text-white border border-white/10";
+    const activeClass = isSelected ? "bg-[#111111] text-white shadow-sm" : "bg-[#FFFFFF] text-[#707070] hover:text-[#111111] border border-[#E7E7E7]";
     return `
       <button onclick="openClipInEditor('${c.id}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition ${activeClass}">
         Clip #${c.clip_index} (${Math.round(c.duration)}s)
@@ -1700,4 +1701,133 @@ async function saveStudioSettings() {
 function escapeHtml(str) {
   if (!str) return "";
   return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+}
+
+
+// ============================================================================
+// CLIPVERSE: SCROLL-CONTROLLED CINEMATIC 3D BACKGROUND VIDEO ENGINE
+// Synchronizes video frame position directly with user scroll depth using GSAP & RAF
+// ============================================================================
+function initScrollVideoEngine() {
+  const container = document.getElementById("clipverse-hero-experience");
+  const video = document.getElementById("clipverse-bg-video");
+  const scrubBar = document.getElementById("clipverse-scrub-bar");
+  const scrubPct = document.getElementById("clipverse-scrub-pct");
+  const hint = document.getElementById("scroll-down-hint");
+
+  if (!container || !video) return;
+
+  // Strict Initial Behavior:
+  // 1. Paused initially at frame 0.0
+  // 2. Muted, playsinline, loop disabled, autoplay disabled
+  video.pause();
+  video.muted = true;
+  video.loop = false;
+  video.autoplay = false;
+  video.currentTime = 0;
+
+  let targetTime = 0;
+  let rafId = null;
+
+  // Ensure metadata loaded before scrubbing
+  const onMetaLoaded = () => {
+    video.pause();
+    video.currentTime = 0;
+  };
+  if (video.readyState >= 1) {
+    onMetaLoaded();
+  } else {
+    video.addEventListener("loadedmetadata", onMetaLoaded, { once: true });
+  }
+
+  // High-performance requestAnimationFrame loop with decoder-safe seek throttling
+  function renderLoop() {
+    if (video.duration && !video.seeking) {
+      const diff = targetTime - video.currentTime;
+      if (Math.abs(diff) > 0.02) {
+        // Step directly towards target time
+        video.currentTime = targetTime;
+      }
+    }
+    rafId = requestAnimationFrame(renderLoop);
+  }
+  rafId = requestAnimationFrame(renderLoop);
+
+  // Scroll Synchronization via GSAP ScrollTrigger
+  if (typeof gsap !== "undefined" && typeof ScrollTrigger !== "undefined") {
+    gsap.registerPlugin(ScrollTrigger);
+
+    ScrollTrigger.create({
+      trigger: container,
+      start: "top top",
+      end: "bottom bottom",
+      scrub: 0.1, // Smooth scrub
+      onUpdate: (self) => {
+        const progress = Math.min(Math.max(self.progress, 0), 1);
+        if (video.duration) {
+          targetTime = progress * video.duration;
+        }
+
+        // Update timeline progress indicators
+        const pct = Math.round(progress * 100);
+        if (scrubBar) scrubBar.style.width = `${pct}%`;
+        if (scrubPct) scrubPct.innerText = `${pct}%`;
+        if (hint) {
+          hint.style.opacity = progress > 0.06 ? "0" : "1";
+        }
+
+        // Orchestrate 4 Progressive Story Beats
+        updateStoryBeats(progress);
+      }
+    });
+  } else {
+    // Robust native scroll listener fallback
+    window.addEventListener("scroll", () => {
+      const rect = container.getBoundingClientRect();
+      const totalScroll = container.offsetHeight - window.innerHeight;
+      if (totalScroll <= 0) return;
+      const currentScroll = -rect.top;
+      const progress = Math.min(Math.max(currentScroll / totalScroll, 0), 1);
+      if (video.duration) {
+        targetTime = progress * video.duration;
+      }
+      const pct = Math.round(progress * 100);
+      if (scrubBar) scrubBar.style.width = `${pct}%`;
+      if (scrubPct) scrubPct.innerText = `${pct}%`;
+      if (hint) hint.style.opacity = progress > 0.06 ? "0" : "1";
+      updateStoryBeats(progress);
+    }, { passive: true });
+  }
+
+  function updateStoryBeats(p) {
+    const b1 = document.getElementById("story-beat-1");
+    const b2 = document.getElementById("story-beat-2");
+    const b3 = document.getElementById("story-beat-3");
+    const b4 = document.getElementById("story-beat-4");
+
+    // Beat 1: 0.00 to 0.22 (Long-Form Source)
+    setBeatState(b1, p >= 0.0 && p <= 0.22);
+    // Beat 2: 0.26 to 0.48 (AI Core Analysis)
+    setBeatState(b2, p >= 0.26 && p <= 0.48);
+    // Beat 3: 0.52 to 0.74 (50/50 Gaming Split & Captions)
+    setBeatState(b3, p >= 0.52 && p <= 0.74);
+    // Beat 4: 0.78 to 1.00 (CLIPVERSE Embossed Brand & Action)
+    setBeatState(b4, p >= 0.78 && p <= 1.00);
+  }
+
+  function setBeatState(el, active) {
+    if (!el) return;
+    if (active) {
+      el.classList.remove("opacity-0", "pointer-events-none", "translate-y-4");
+      el.classList.add("opacity-100", "pointer-events-auto", "translate-y-0");
+    } else {
+      el.classList.remove("opacity-100", "pointer-events-auto", "translate-y-0");
+      el.classList.add("opacity-0", "pointer-events-none", "translate-y-4");
+    }
+  }
+
+  // Reset video to frame 0 on page refresh/reload
+  window.addEventListener("beforeunload", () => {
+    if (video) video.currentTime = 0;
+  });
 }

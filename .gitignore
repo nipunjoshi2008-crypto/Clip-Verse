@@ -1,6 +1,7 @@
 # Storage & Media Assets
 storage/
 *.mp4
+!frontend/assets/*.mp4
 *.m4a
 *.wav
 *.mp3

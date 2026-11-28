@@ -3,163 +3,347 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AI Auto-Clipping Studio - Turn Long Videos Into Viral Shorts</title>
+  <title>CLIPVERSE — The Cinematic AI Video Clipping Studio</title>
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Inter & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <!-- GSAP & ScrollTrigger for Scroll-Controlled Video Scrubbing -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
-  <!-- Custom Studio CSS -->
+  <!-- Custom Studio CSS: Matte-White Apple Aesthetic -->
   <link rel="stylesheet" href="/static/css/studio.css">
 </head>
-<body class="bg-[#090d16] text-gray-100 min-h-screen flex flex-col antialiased selection:bg-indigo-600 selection:text-white">
+<body class="bg-[#FFFFFF] text-[#111111] min-h-screen flex flex-col antialiased selection:bg-[#111111] selection:text-white font-sans">
 
   <!-- TOP NAVBAR -->
-  <header class="border-b border-white/10 bg-[#0e1424]/90 backdrop-blur-md sticky top-0 z-50 px-6 py-3.5">
+  <header class="border-b border-[#E7E7E7] bg-white/85 backdrop-blur-md sticky top-0 z-50 px-6 py-3.5 transition-all duration-200">
     <div class="max-w-7xl mx-auto flex items-center justify-between">
       <!-- Brand Logo -->
-      <div class="flex items-center space-x-3 cursor-pointer" onclick="navigate('dashboard')">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-cyan-400 flex items-center justify-center shadow-lg shadow-indigo-500/25">
-          <i data-lucide="scissors" class="w-5 h-5 text-white"></i>
+      <div class="flex items-center space-x-3 cursor-pointer select-none" onclick="scrollToTopOrDashboard()">
+        <div class="w-9 h-9 rounded-xl bg-[#111111] flex items-center justify-center text-white shadow-sm">
+          <i data-lucide="scissors" class="w-4 h-4 text-white"></i>
         </div>
         <div>
           <div class="flex items-center space-x-2">
-            <span class="font-extrabold text-lg tracking-tight bg-gradient-to-r from-white via-gray-200 to-indigo-300 bg-clip-text text-transparent">AutoClip Studio</span>
-            <span class="text-[10px] font-bold uppercase tracking-wider bg-indigo-500/20 text-indigo-400 px-2 py-0.5 rounded-full border border-indigo-500/30">AI Pro</span>
+            <span class="font-extrabold text-lg tracking-tight text-[#111111]">CLIPVERSE</span>
+            <span class="text-[10px] font-bold uppercase tracking-wider bg-[#F1F1F1] text-[#111111] px-2 py-0.5 rounded-full border border-[#E7E7E7]">Pro Studio</span>
           </div>
-          <p class="text-xs text-gray-400 hidden sm:block">Long-Video to 10 Viral Shorts Engine</p>
+          <p class="text-[11px] text-[#707070] hidden sm:block">Apple-Grade AI Video Clipping Engine</p>
         </div>
       </div>
 
       <!-- Main Navigation Tabs -->
-      <nav class="hidden md:flex items-center space-x-1 bg-[#131b2e] p-1.5 rounded-xl border border-white/5">
-        <button id="nav-dashboard" onclick="navigate('dashboard')" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition flex items-center space-x-2 text-white bg-indigo-600 shadow-sm">
-          <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+      <nav class="hidden md:flex items-center space-x-1 bg-[#F8F8F8] p-1 rounded-full border border-[#E7E7E7]">
+        <button id="nav-dashboard" onclick="navigate('dashboard')" class="nav-btn px-4 py-1.5 rounded-full text-xs font-semibold transition flex items-center space-x-1.5 text-white bg-[#111111] shadow-sm">
+          <i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i>
           <span>Dashboard</span>
         </button>
-        <button id="nav-upload" onclick="navigate('upload')" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition flex items-center space-x-2 text-gray-400 hover:text-white hover:bg-white/5">
-          <i data-lucide="link" class="w-4 h-4 text-red-400"></i>
+        <button id="nav-upload" onclick="navigate('upload')" class="nav-btn px-4 py-1.5 rounded-full text-xs font-medium transition flex items-center space-x-1.5 text-[#707070] hover:text-[#111111] hover:bg-[#F1F1F1]">
+          <i data-lucide="link" class="w-3.5 h-3.5"></i>
           <span>Paste Link</span>
         </button>
-        <button id="nav-processing" onclick="navigate('processing')" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition flex items-center space-x-2 text-gray-400 hover:text-white hover:bg-white/5">
-          <i data-lucide="cpu" class="w-4 h-4"></i>
+        <button id="nav-processing" onclick="navigate('processing')" class="nav-btn px-4 py-1.5 rounded-full text-xs font-medium transition flex items-center space-x-1.5 text-[#707070] hover:text-[#111111] hover:bg-[#F1F1F1]">
+          <i data-lucide="cpu" class="w-3.5 h-3.5"></i>
           <span>Processing</span>
         </button>
-        <button id="nav-results" onclick="navigate('results')" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition flex items-center space-x-2 text-gray-400 hover:text-white hover:bg-white/5">
-          <i data-lucide="sparkles" class="w-4 h-4 text-amber-400"></i>
+        <button id="nav-results" onclick="navigate('results')" class="nav-btn px-4 py-1.5 rounded-full text-xs font-medium transition flex items-center space-x-1.5 text-[#707070] hover:text-[#111111] hover:bg-[#F1F1F1]">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-500"></i>
           <span>10 Best Clips</span>
         </button>
-        <button id="nav-editor" onclick="navigate('editor')" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition flex items-center space-x-2 text-gray-400 hover:text-white hover:bg-white/5">
-          <i data-lucide="film" class="w-4 h-4"></i>
+        <button id="nav-editor" onclick="navigate('editor')" class="nav-btn px-4 py-1.5 rounded-full text-xs font-medium transition flex items-center space-x-1.5 text-[#707070] hover:text-[#111111] hover:bg-[#F1F1F1]">
+          <i data-lucide="film" class="w-3.5 h-3.5"></i>
           <span>Clip Editor</span>
         </button>
-        <button id="nav-export" onclick="navigate('export')" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition flex items-center space-x-2 text-gray-400 hover:text-white hover:bg-white/5">
-          <i data-lucide="download" class="w-4 h-4"></i>
+        <button id="nav-export" onclick="navigate('export')" class="nav-btn px-4 py-1.5 rounded-full text-xs font-medium transition flex items-center space-x-1.5 text-[#707070] hover:text-[#111111] hover:bg-[#F1F1F1]">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
           <span>Export</span>
         </button>
-        <button id="nav-settings" onclick="navigate('settings')" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition flex items-center space-x-2 text-gray-400 hover:text-white hover:bg-white/5">
-          <i data-lucide="settings" class="w-4 h-4"></i>
+        <button id="nav-settings" onclick="navigate('settings')" class="nav-btn px-4 py-1.5 rounded-full text-xs font-medium transition flex items-center space-x-1.5 text-[#707070] hover:text-[#111111] hover:bg-[#F1F1F1]">
+          <i data-lucide="settings" class="w-3.5 h-3.5"></i>
           <span>Settings</span>
         </button>
       </nav>
 
       <!-- Status Indicator & Quick Action -->
       <div class="flex items-center space-x-3">
-        <div id="ai-status-pill" class="flex items-center space-x-2 bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 px-3 py-1 rounded-full text-xs font-semibold">
-          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        <div id="ai-status-pill" class="flex items-center space-x-2 bg-[#F8F8F8] border border-[#E7E7E7] text-[#111111] px-3 py-1 rounded-full text-xs font-semibold select-none">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
           <span id="ai-status-text">Engine Ready</span>
         </div>
-        <button onclick="navigate('upload')" class="hidden sm:flex items-center space-x-1.5 bg-gradient-to-r from-red-600 via-indigo-600 to-indigo-500 hover:opacity-95 text-white font-medium text-xs px-3.5 py-2 rounded-lg shadow-md transition">
-          <i data-lucide="scissors" class="w-4 h-4"></i>
-          <span>Cut Best Moment Clip</span>
+        <button onclick="navigate('upload')" class="btn-primary text-xs px-4 py-2 flex items-center space-x-1.5 shadow-sm">
+          <i data-lucide="scissors" class="w-3.5 h-3.5 text-white"></i>
+          <span>Cut Best Moments</span>
         </button>
       </div>
     </div>
   </header>
 
-  <!-- MAIN VIEW CONTAINER -->
-  <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8">
+  <!-- ========================================================================= -->
+  <!-- 2. SCROLL-CONTROLLED CINEMATIC 3D BACKGROUND VIDEO EXPERIENCE            -->
+  <!-- ========================================================================= -->
+  <section id="clipverse-hero-experience" class="relative w-full bg-[#FFFFFF]" style="height: 420vh;">
+    <div class="sticky top-0 w-full h-screen overflow-hidden flex items-center justify-center bg-[#FFFFFF]">
+      
+      <!-- Scroll-Controlled Video Element -->
+      <video
+        id="clipverse-bg-video"
+        class="absolute inset-0 w-full h-full object-contain pointer-events-none select-none"
+        src="/static/assets/3D_video_for_website_background_39d7b621.mp4"
+        preload="auto"
+        muted
+        playsinline
+        webkit-playsinline
+      ></video>
+
+      <!-- Radial Vignette Overlay to blend video edges seamlessly into #FFFFFF -->
+      <div class="absolute inset-0 pointer-events-none bg-radial-vignette opacity-60"></div>
+
+      <!-- Live Scrub Progress Bar in bottom right -->
+      <div class="absolute bottom-6 right-8 z-20 flex items-center space-x-3 text-xs text-[#707070] font-mono select-none bg-white/70 backdrop-blur-sm px-3.5 py-1.5 rounded-full border border-[#E7E7E7]">
+        <span class="tracking-widest uppercase text-[10px] text-[#999999]">Timeline</span>
+        <div class="w-24 h-1.5 bg-[#E7E7E7] rounded-full overflow-hidden">
+          <div id="clipverse-scrub-bar" class="h-full bg-[#111111] transition-all duration-75" style="width: 0%;"></div>
+        </div>
+        <span id="clipverse-scrub-pct" class="w-10 text-right font-bold text-[#111111]">0%</span>
+      </div>
+
+      <!-- Scroll Down Hint Indicator at bottom -->
+      <div id="scroll-down-hint" class="absolute bottom-6 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center space-y-1 select-none transition-opacity duration-300">
+        <span class="text-[10px] font-semibold uppercase tracking-widest text-[#707070]">Scroll to Explore</span>
+        <i data-lucide="chevron-down" class="w-4 h-4 text-[#111111] animate-bounce"></i>
+      </div>
+
+      <!-- FLOATING STORY BEATS (Progressive Apple-Style Reveal) -->
+      
+      <!-- Beat 1: Initial Frame (0% - 22%) -->
+      <div id="story-beat-1" class="story-beat absolute z-20 max-w-xl px-6 text-center sm:text-left sm:left-14 top-1/4 select-none transition-all duration-500">
+        <div class="apple-badge mb-3">
+          <i data-lucide="film" class="w-3.5 h-3.5 text-[#111111]"></i>
+          <span>01. Cinematic Long-Form Input</span>
+        </div>
+        <h1 class="apple-headline text-4xl sm:text-5xl lg:text-6xl mb-4">
+          One Long Video.<br>
+          <span class="text-[#707070]">Infinite Viral Potential.</span>
+        </h1>
+        <p class="apple-subhead text-base sm:text-lg mb-6 max-w-lg">
+          Paste any YouTube URL, podcast stream, or drop high-bitrate 4K footage. CLIPVERSE sets the stage for flawless multi-clip extraction.
+        </p>
+        <div class="flex items-center space-x-3 justify-center sm:justify-start">
+          <button onclick="scrollToStudio()" class="btn-primary px-6 py-3 text-sm flex items-center space-x-2">
+            <i data-lucide="scissors" class="w-4 h-4 text-white"></i>
+            <span>Open Studio</span>
+          </button>
+          <button onclick="advanceScrollToBeat(2)" class="btn-secondary px-5 py-3 text-sm flex items-center space-x-1.5">
+            <span>Explore AI Core</span>
+            <i data-lucide="arrow-down" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Beat 2: Neural Spike Analysis (26% - 48%) -->
+      <div id="story-beat-2" class="story-beat absolute z-20 max-w-xl px-6 text-center sm:text-right sm:right-14 top-1/4 select-none opacity-0 pointer-events-none translate-y-4 transition-all duration-500">
+        <div class="apple-badge mb-3 ml-auto">
+          <i data-lucide="activity" class="w-3.5 h-3.5 text-[#111111]"></i>
+          <span>02. Multimodal AI Analysis</span>
+        </div>
+        <h2 class="apple-headline text-4xl sm:text-5xl lg:text-6xl mb-4">
+          Acoustic Spikes.<br>
+          <span class="text-[#707070]">Emotional Hooks.</span>
+        </h2>
+        <p class="apple-subhead text-base sm:text-lg mb-6 max-w-lg ml-auto">
+          Continuous Ralph-Loop intelligence analyzes voice pitch, crowd reactions, facial expressions, and semantic hooks to pinpoint the exact peak moment.
+        </p>
+        <div class="flex items-center space-x-3 justify-center sm:justify-end">
+          <span class="text-xs font-mono text-[#707070] bg-[#F1F1F1] px-3 py-1.5 rounded-full border border-[#E7E7E7]">
+            Whisper ASR • Pitch Variance • Sentiment
+          </span>
+        </div>
+      </div>
+
+      <!-- Beat 3: 50/50 Facecam & Subtitles (52% - 74%) -->
+      <div id="story-beat-3" class="story-beat absolute z-20 max-w-xl px-6 text-center sm:text-left sm:left-14 top-1/4 select-none opacity-0 pointer-events-none translate-y-4 transition-all duration-500">
+        <div class="apple-badge mb-3">
+          <i data-lucide="gamepad-2" class="w-3.5 h-3.5 text-[#111111]"></i>
+          <span>03. Smart 50/50 Split</span>
+        </div>
+        <h2 class="apple-headline text-4xl sm:text-5xl lg:text-6xl mb-4">
+          Facecam Centering.<br>
+          <span class="text-[#707070]">Kinetic Subtitles.</span>
+        </h2>
+        <p class="apple-subhead text-base sm:text-lg mb-6 max-w-lg">
+          Automatic YuNet face tracking dynamically reframes the speaker while keeping gameplay in lockstep. Kinetic subtitles sync word-by-word with zero manual keyframing.
+        </p>
+        <div class="flex items-center space-x-3 justify-center sm:justify-start">
+          <span class="text-xs font-mono text-[#707070] bg-[#F1F1F1] px-3 py-1.5 rounded-full border border-[#E7E7E7]">
+            9:16 Vertical • NVENC Accelerated • Auto-Hook
+          </span>
+        </div>
+      </div>
+
+      <!-- Beat 4: Final Logo Emboss (78% - 100%) -->
+      <div id="story-beat-4" class="story-beat absolute z-20 max-w-2xl px-6 text-center select-none opacity-0 pointer-events-none translate-y-4 transition-all duration-500">
+        <div class="apple-badge mb-3">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5 text-[#111111]"></i>
+          <span>04. Complete Viral Pack</span>
+        </div>
+        <h2 class="apple-headline text-4xl sm:text-6xl lg:text-7xl mb-4 tracking-tight">
+          CLIPVERSE
+        </h2>
+        <p class="apple-subhead text-base sm:text-xl mb-8 max-w-xl mx-auto">
+          The new standard in automated video intelligence. Transform hours of content into 10 viral-ready vertical shorts in minutes.
+        </p>
+        <div class="flex flex-wrap items-center justify-center gap-3">
+          <button onclick="scrollToStudio()" class="btn-primary px-8 py-3.5 text-sm font-semibold flex items-center space-x-2">
+            <span>Launch Studio Dashboard</span>
+            <i data-lucide="arrow-right" class="w-4 h-4 text-white"></i>
+          </button>
+          <button onclick="navigate('upload'); scrollToStudio();" class="btn-secondary px-6 py-3.5 text-sm font-medium flex items-center space-x-2">
+            <i data-lucide="link" class="w-4 h-4"></i>
+            <span>Paste Video Link</span>
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ========================================================================= -->
+  <!-- 3. WORKFLOW HIGHLIGHT STRIP                                               -->
+  <!-- ========================================================================= -->
+  <section id="workflow-strip" class="w-full bg-[#F8F8F8] border-y border-[#E7E7E7] py-8 px-6">
+    <div class="max-w-7xl mx-auto">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        
+        <div class="studio-card p-5 bg-white border border-[#E7E7E7] rounded-2xl flex items-start space-x-3.5">
+          <div class="w-8 h-8 rounded-xl bg-[#F1F1F1] border border-[#E7E7E7] flex items-center justify-center text-[#111111] font-bold text-xs flex-shrink-0">
+            01
+          </div>
+          <div>
+            <h4 class="text-xs font-bold text-[#111111] uppercase tracking-wider mb-1">Long-Form Video</h4>
+            <p class="text-xs text-[#707070] leading-relaxed">Paste YouTube link or upload 4K video footage up to 10GB.</p>
+          </div>
+        </div>
+
+        <div class="studio-card p-5 bg-white border border-[#E7E7E7] rounded-2xl flex items-start space-x-3.5">
+          <div class="w-8 h-8 rounded-xl bg-[#F1F1F1] border border-[#E7E7E7] flex items-center justify-center text-[#111111] font-bold text-xs flex-shrink-0">
+            02
+          </div>
+          <div>
+            <h4 class="text-xs font-bold text-[#111111] uppercase tracking-wider mb-1">AI Analysis</h4>
+            <p class="text-xs text-[#707070] leading-relaxed">Whisper ASR, acoustic spikes, facial emotions & document guidance.</p>
+          </div>
+        </div>
+
+        <div class="studio-card p-5 bg-white border border-[#E7E7E7] rounded-2xl flex items-start space-x-3.5">
+          <div class="w-8 h-8 rounded-xl bg-[#F1F1F1] border border-[#E7E7E7] flex items-center justify-center text-[#111111] font-bold text-xs flex-shrink-0">
+            03
+          </div>
+          <div>
+            <h4 class="text-xs font-bold text-[#111111] uppercase tracking-wider mb-1">Best Moments</h4>
+            <p class="text-xs text-[#707070] leading-relaxed">Algorithmic ranking extracts top 1, 2, 5, or 10 peak segments.</p>
+          </div>
+        </div>
+
+        <div class="studio-card p-5 bg-white border border-[#E7E7E7] rounded-2xl flex items-start space-x-3.5">
+          <div class="w-8 h-8 rounded-xl bg-[#F1F1F1] border border-[#E7E7E7] flex items-center justify-center text-[#111111] font-bold text-xs flex-shrink-0">
+            04
+          </div>
+          <div>
+            <h4 class="text-xs font-bold text-[#111111] uppercase tracking-wider mb-1">Short-Form Clips</h4>
+            <p class="text-xs text-[#707070] leading-relaxed">9:16 vertical crop, 50/50 gaming split & animated subtitle burn.</p>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================================= -->
+  <!-- 4. MAIN STUDIO APPLICATION VIEWS                                          -->
+  <!-- ========================================================================= -->
+  <main id="studio-main-app" class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8">
 
     <!-- 1. DASHBOARD VIEW -->
     <section id="view-dashboard" class="view-panel space-y-8">
-      <!-- Hero Banner -->
-      <div class="studio-card p-6 sm:p-8 relative overflow-hidden bg-gradient-to-r from-[#12182b] via-[#101726] to-[#0c111e]">
-        <div class="relative z-10 max-w-2xl">
-          <div class="inline-flex items-center space-x-2 bg-indigo-500/20 text-indigo-300 text-xs px-3 py-1 rounded-full mb-3 border border-indigo-500/30">
-            <i data-lucide="zap" class="w-3.5 h-3.5 text-amber-400"></i>
+      
+      <!-- Studio Header Banner -->
+      <div class="studio-card p-6 sm:p-8 bg-[#F8F8F8] border border-[#E7E7E7] rounded-2xl">
+        <div class="max-w-2xl">
+          <div class="apple-badge mb-3">
+            <i data-lucide="zap" class="w-3.5 h-3.5 text-[#111111]"></i>
             <span>Continuous Ralph-Loop AI Architecture</span>
           </div>
-          <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white mb-3">
-            Turn Any Long Video Into <span class="bg-gradient-to-r from-indigo-400 via-cyan-300 to-emerald-400 bg-clip-text text-transparent">The Single Best Moments Clip</span>
+          <h1 class="apple-headline text-3xl sm:text-4xl font-extrabold text-[#111111] mb-3">
+            Transform Any Long Video Into <span class="text-[#707070]">Viral-Ready Vertical Shorts</span>
           </h1>
-          <p class="text-gray-400 text-sm sm:text-base leading-relaxed mb-6">
+          <p class="apple-subhead text-sm sm:text-base leading-relaxed mb-6">
             Paste any YouTube video or live stream link, or upload your video file directly. Optionally attach reference documents (PDF, DOCX, TXT) to steer the AI to find the exact highlight moment. Automatically cuts and renders a viral 9:16 vertical short with animated captions.
           </p>
           <div class="flex flex-wrap gap-3">
-            <button onclick="navigate('upload')" class="bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2.5 rounded-xl font-semibold text-sm flex items-center space-x-2 shadow-lg shadow-indigo-600/30 transition">
-              <i data-lucide="scissors" class="w-4 h-4"></i>
+            <button onclick="navigate('upload')" class="btn-primary px-5 py-2.5 text-xs flex items-center space-x-2">
+              <i data-lucide="scissors" class="w-4 h-4 text-white"></i>
               <span>Cut Best Moment Clip</span>
             </button>
-            <button onclick="navigate('settings')" class="bg-white/10 hover:bg-white/15 text-gray-200 px-5 py-2.5 rounded-xl font-medium text-sm flex items-center space-x-2 border border-white/10 transition">
+            <button onclick="navigate('settings')" class="btn-secondary px-5 py-2.5 text-xs flex items-center space-x-2">
               <i data-lucide="sliders" class="w-4 h-4"></i>
               <span>Configure AI Providers</span>
             </button>
           </div>
         </div>
-        <!-- Decorative Background Glow -->
-        <div class="absolute -right-20 -bottom-20 w-80 h-80 bg-indigo-600/10 rounded-full blur-3xl pointer-events-none"></div>
       </div>
 
       <!-- Studio Metrics KPI Row -->
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="studio-card p-5">
-          <div class="flex items-center justify-between text-gray-400 text-xs font-medium uppercase tracking-wider mb-2">
+        <div class="studio-card p-5 bg-white border border-[#E7E7E7] rounded-2xl">
+          <div class="flex items-center justify-between text-[#707070] text-xs font-semibold uppercase tracking-wider mb-2">
             <span>Videos Processed</span>
-            <i data-lucide="video" class="w-4 h-4 text-indigo-400"></i>
+            <i data-lucide="video" class="w-4 h-4 text-[#111111]"></i>
           </div>
-          <div id="stat-total-projects" class="text-2xl sm:text-3xl font-bold text-white">0</div>
-          <p class="text-xs text-gray-500 mt-1">Full-length source videos</p>
+          <div id="stat-total-projects" class="text-2xl sm:text-3xl font-extrabold text-[#111111]">0</div>
+          <p class="text-xs text-[#707070] mt-1">Full-length source videos</p>
         </div>
 
-        <div class="studio-card p-5">
-          <div class="flex items-center justify-between text-gray-400 text-xs font-medium uppercase tracking-wider mb-2">
+        <div class="studio-card p-5 bg-white border border-[#E7E7E7] rounded-2xl">
+          <div class="flex items-center justify-between text-[#707070] text-xs font-semibold uppercase tracking-wider mb-2">
             <span>Clips Generated</span>
-            <i data-lucide="film" class="w-4 h-4 text-emerald-400"></i>
+            <i data-lucide="film" class="w-4 h-4 text-emerald-600"></i>
           </div>
-          <div id="stat-total-clips" class="text-2xl sm:text-3xl font-bold text-white">0</div>
-          <p class="text-xs text-emerald-400/80 mt-1">Ready for Reels / Shorts / TikTok</p>
+          <div id="stat-total-clips" class="text-2xl sm:text-3xl font-extrabold text-[#111111]">0</div>
+          <p class="text-xs text-[#707070] mt-1">Ready for Reels / Shorts / TikTok</p>
         </div>
 
-        <div class="studio-card p-5">
-          <div class="flex items-center justify-between text-gray-400 text-xs font-medium uppercase tracking-wider mb-2">
+        <div class="studio-card p-5 bg-white border border-[#E7E7E7] rounded-2xl">
+          <div class="flex items-center justify-between text-[#707070] text-xs font-semibold uppercase tracking-wider mb-2">
             <span>Active Jobs</span>
-            <i data-lucide="activity" class="w-4 h-4 text-amber-400"></i>
+            <i data-lucide="activity" class="w-4 h-4 text-amber-600"></i>
           </div>
-          <div id="stat-active-jobs" class="text-2xl sm:text-3xl font-bold text-white">0</div>
-          <p class="text-xs text-gray-500 mt-1">Processing in worker queue</p>
+          <div id="stat-active-jobs" class="text-2xl sm:text-3xl font-extrabold text-[#111111]">0</div>
+          <p class="text-xs text-[#707070] mt-1">Processing in worker queue</p>
         </div>
 
-        <div class="studio-card p-5">
-          <div class="flex items-center justify-between text-gray-400 text-xs font-medium uppercase tracking-wider mb-2">
+        <div class="studio-card p-5 bg-white border border-[#E7E7E7] rounded-2xl">
+          <div class="flex items-center justify-between text-[#707070] text-xs font-semibold uppercase tracking-wider mb-2">
             <span>Studio Storage</span>
-            <i data-lucide="hard-drive" class="w-4 h-4 text-cyan-400"></i>
+            <i data-lucide="hard-drive" class="w-4 h-4 text-[#111111]"></i>
           </div>
-          <div id="stat-total-storage" class="text-2xl sm:text-3xl font-bold text-white">0 MB</div>
-          <p class="text-xs text-gray-500 mt-1">Local temporary & clip cache</p>
+          <div id="stat-total-storage" class="text-2xl sm:text-3xl font-extrabold text-[#111111]">0 MB</div>
+          <p class="text-xs text-[#707070] mt-1">Local temporary & clip cache</p>
         </div>
       </div>
 
       <!-- Recent Projects Section -->
       <div class="space-y-4">
         <div class="flex items-center justify-between">
-          <h2 class="text-lg font-bold text-white flex items-center space-x-2">
-            <i data-lucide="clock" class="w-5 h-5 text-indigo-400"></i>
+          <h2 class="text-lg font-bold text-[#111111] flex items-center space-x-2">
+            <i data-lucide="clock" class="w-4 h-4 text-[#707070]"></i>
             <span>Recent Studio Projects</span>
           </h2>
-          <button onclick="loadDashboardProjects()" class="text-xs text-indigo-400 hover:text-indigo-300 flex items-center space-x-1">
+          <button onclick="loadDashboardProjects()" class="text-xs text-[#111111] hover:text-[#707070] font-semibold flex items-center space-x-1">
             <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
             <span>Refresh</span>
           </button>
@@ -167,8 +351,8 @@
 
         <div id="projects-list-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           <!-- Populated dynamically via JS -->
-          <div class="studio-card p-8 text-center text-gray-500 col-span-full">
-            <i data-lucide="inbox" class="w-10 h-10 mx-auto mb-2 text-gray-600"></i>
+          <div class="studio-card p-8 text-center text-[#707070] col-span-full bg-white border border-[#E7E7E7] rounded-2xl">
+            <i data-lucide="inbox" class="w-10 h-10 mx-auto mb-2 text-[#C8C8C8]"></i>
             <p>No projects yet. Paste any video or live stream link to start auto-clipping!</p>
           </div>
         </div>
@@ -178,29 +362,29 @@
     <!-- 2. PASTE LINK & VIDEO UPLOAD VIEW -->
     <section id="view-upload" class="view-panel hidden space-y-6 max-w-3xl mx-auto">
       <div>
-        <div class="flex items-center space-x-2 text-xs font-bold text-red-400 uppercase tracking-wider mb-1">
-          <i data-lucide="scissors" class="w-4 h-4 text-red-500"></i>
+        <div class="flex items-center space-x-2 text-xs font-bold text-[#111111] uppercase tracking-wider mb-1">
+          <i data-lucide="scissors" class="w-4 h-4 text-[#111111]"></i>
           <span>Single Best Moment AI Studio</span>
         </div>
-        <h2 class="text-2xl sm:text-3xl font-extrabold text-white">Cut The Best Moments Clip</h2>
-        <p class="text-sm text-gray-400 mt-1">
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-[#111111]">Cut The Best Moments Clip</h2>
+        <p class="text-sm text-[#707070] mt-1">
           Paste any YouTube or live stream link, or upload your video file directly. Optionally attach a script or agenda document (PDF, DOCX, TXT) to steer the AI to find the exact highlight moment.
         </p>
       </div>
 
       <!-- MAIN CARD: PASTE LINK HERE -->
-      <div class="studio-card p-6 sm:p-7 space-y-5 bg-[#11192e] border-indigo-500/30 shadow-xl">
+      <div class="studio-card p-6 sm:p-7 space-y-5 bg-white border border-[#E7E7E7] rounded-2xl">
         <div class="flex items-center justify-between">
           <div class="flex items-center space-x-2">
-            <span class="text-xs font-bold text-gray-200 uppercase tracking-wide">Paste Link Here</span>
-            <span class="bg-red-500/10 text-red-400 border border-red-500/20 px-2 py-0.5 rounded-full text-[10px] font-semibold">YouTube & Live Streams</span>
+            <span class="text-xs font-bold text-[#111111] uppercase tracking-wide">Paste Link Here</span>
+            <span class="bg-[#F1F1F1] text-[#111111] border border-[#E7E7E7] px-2 py-0.5 rounded-full text-[10px] font-semibold">YouTube & Live Streams</span>
           </div>
           <div class="flex items-center space-x-2">
-            <button type="button" onclick="pasteClipboardUrl()" class="px-3 py-1.5 bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/40 rounded-lg text-xs font-medium text-indigo-300 transition flex items-center space-x-1.5 shadow-sm">
+            <button type="button" onclick="pasteClipboardUrl()" class="px-3 py-1.5 bg-[#F8F8F8] hover:bg-[#F1F1F1] border border-[#E7E7E7] rounded-lg text-xs font-medium text-[#111111] transition flex items-center space-x-1.5 shadow-sm">
               <i data-lucide="clipboard" class="w-3.5 h-3.5"></i>
               <span>Paste from Clipboard</span>
             </button>
-            <button type="button" onclick="clearLinkInput()" class="px-2.5 py-1.5 bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg text-xs font-medium text-gray-400 hover:text-white transition" title="Clear">
+            <button type="button" onclick="clearLinkInput()" class="px-2.5 py-1.5 bg-[#F8F8F8] hover:bg-[#F1F1F1] border border-[#E7E7E7] rounded-lg text-xs font-medium text-[#707070] hover:text-[#111111] transition" title="Clear">
               <i data-lucide="x" class="w-3.5 h-3.5"></i>
             </button>
           </div>
@@ -211,111 +395,111 @@
           <textarea 
             id="youtube-url-input" 
             rows="3" 
-            class="w-full bg-[#0a0f1d] border-2 border-indigo-500/20 focus:border-indigo-500 rounded-2xl p-4 text-sm sm:text-base text-white placeholder-gray-500 focus:outline-none transition resize-none font-mono" 
+            class="w-full bg-[#FFFFFF] border border-[#E7E7E7] focus:border-[#111111] rounded-xl p-4 text-sm sm:text-base text-[#111111] placeholder-[#999999] focus:outline-none transition resize-none font-mono" 
             placeholder="Paste link here...&#10;e.g. https://www.youtube.com/watch?v=... or https://youtube.com/live/..." 
             oninput="onLinkInputChanged()" 
             onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); fetchAndAnalyzeLink(); }"></textarea>
         </div>
 
         <!-- UPLOAD DOCUMENT WITH LINK SECTION -->
-        <div class="p-3.5 rounded-xl bg-[#0b101f] border border-white/5 space-y-2">
+        <div class="p-3.5 rounded-xl bg-[#F8F8F8] border border-[#E7E7E7] space-y-2">
           <div class="flex items-center justify-between">
             <div class="flex items-center space-x-2">
-              <i data-lucide="file-text" class="w-4 h-4 text-cyan-400"></i>
-              <span class="text-xs font-semibold text-gray-200">Upload Reference Document (Optional)</span>
-              <span class="text-[10px] text-gray-500">PDF, DOCX, TXT, MD</span>
+              <i data-lucide="file-text" class="w-4 h-4 text-[#111111]"></i>
+              <span class="text-xs font-semibold text-[#111111]">Upload Reference Document (Optional)</span>
+              <span class="text-[10px] text-[#707070]">PDF, DOCX, TXT, MD</span>
             </div>
             <input type="file" id="doc-file-input" class="hidden" accept=".pdf,.docx,.doc,.txt,.md,.json,.srt,.vtt" onchange="handleDocumentSelected(event)">
-            <button type="button" onclick="document.getElementById('doc-file-input').click()" class="px-3 py-1.5 bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 text-cyan-300 rounded-lg text-xs font-medium transition flex items-center space-x-1.5">
+            <button type="button" onclick="document.getElementById('doc-file-input').click()" class="px-3 py-1.5 bg-white hover:bg-[#F1F1F1] border border-[#E7E7E7] text-[#111111] rounded-lg text-xs font-medium transition flex items-center space-x-1.5 shadow-sm">
               <i data-lucide="paperclip" class="w-3.5 h-3.5"></i>
               <span id="btn-doc-label">Attach Document</span>
             </button>
           </div>
 
-          <p class="text-[11px] text-gray-400 leading-relaxed">
+          <p class="text-[11px] text-[#707070] leading-relaxed">
             Attach an interview script, meeting agenda, topic outline, or prompt notes to guide the AI to identify and cut the moment matching your document.
           </p>
 
           <!-- Attached Document Preview Chip -->
-          <div id="attached-doc-badge" class="hidden flex items-center justify-between p-2.5 rounded-lg bg-cyan-950/40 border border-cyan-500/30 text-cyan-200 text-xs">
+          <div id="attached-doc-badge" class="hidden flex items-center justify-between p-2.5 rounded-lg bg-white border border-[#E7E7E7] text-[#111111] text-xs">
             <div class="flex items-center space-x-2 min-w-0">
-              <i data-lucide="file-check-2" class="w-4 h-4 text-cyan-400 flex-shrink-0"></i>
+              <i data-lucide="file-check-2" class="w-4 h-4 text-emerald-600 flex-shrink-0"></i>
               <span id="attached-doc-name" class="font-medium truncate">interview_script.pdf</span>
-              <span id="attached-doc-words" class="text-[10px] text-cyan-400/80 bg-cyan-500/10 px-2 py-0.5 rounded-full flex-shrink-0">0 words</span>
+              <span id="attached-doc-words" class="text-[10px] text-[#707070] bg-[#F1F1F1] px-2 py-0.5 rounded-full flex-shrink-0">0 words</span>
             </div>
-            <button type="button" onclick="removeAttachedDocument()" class="text-cyan-400 hover:text-red-400 transition ml-2" title="Remove Document">
+            <button type="button" onclick="removeAttachedDocument()" class="text-[#707070] hover:text-red-500 transition ml-2" title="Remove Document">
               <i data-lucide="x" class="w-3.5 h-3.5"></i>
             </button>
           </div>
         </div>
 
         <!-- Number of Clips Selection (1, 2, 3, 5, 10 Clips) -->
-        <div class="space-y-2 pt-2 border-t border-white/5">
+        <div class="space-y-2 pt-2 border-t border-[#E7E7E7]">
           <div class="flex items-center justify-between">
-            <label class="text-xs font-bold text-gray-200 uppercase tracking-wide flex items-center space-x-1.5">
-              <i data-lucide="scissors" class="w-3.5 h-3.5 text-indigo-400"></i>
+            <label class="text-xs font-bold text-[#111111] uppercase tracking-wide flex items-center space-x-1.5">
+              <i data-lucide="scissors" class="w-3.5 h-3.5 text-[#111111]"></i>
               <span>Select Number of Clips to Cut</span>
             </label>
-            <span id="clips-count-hint" class="text-[11px] text-amber-300 font-semibold bg-amber-500/10 border border-amber-500/20 px-2.5 py-0.5 rounded-full">
+            <span id="clips-count-hint" class="text-[11px] text-[#111111] font-semibold bg-[#F1F1F1] border border-[#E7E7E7] px-2.5 py-0.5 rounded-full">
               1 Clip (Fastest • Single Top Highlight)
             </span>
           </div>
 
           <div class="grid grid-cols-2 sm:grid-cols-5 gap-2" id="clips-count-selector">
-            <button type="button" onclick="setTargetClipsCount(1)" id="pill-count-1" class="count-pill py-2.5 px-2 rounded-xl border border-indigo-500 bg-indigo-600/30 text-white font-bold text-xs flex flex-col items-center justify-center transition shadow-sm hover:scale-[1.02]">
+            <button type="button" onclick="setTargetClipsCount(1)" id="pill-count-1" class="count-pill py-2.5 px-2 rounded-xl border border-[#111111] bg-[#111111] text-white font-bold text-xs flex flex-col items-center justify-center transition shadow-sm hover:scale-[1.02]">
               <span class="text-sm font-extrabold flex items-center space-x-1">
                 <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-400"></i>
                 <span>1 Clip</span>
               </span>
-              <span class="text-[10px] text-indigo-200 font-medium mt-0.5">Top Highlight</span>
+              <span class="text-[10px] text-[#C8C8C8] font-medium mt-0.5">Top Highlight</span>
             </button>
-            <button type="button" onclick="setTargetClipsCount(2)" id="pill-count-2" class="count-pill py-2.5 px-2 rounded-xl border border-white/10 bg-[#0a0f1d] hover:bg-white/5 text-gray-300 font-semibold text-xs flex flex-col items-center justify-center transition hover:scale-[1.02]">
+            <button type="button" onclick="setTargetClipsCount(2)" id="pill-count-2" class="count-pill py-2.5 px-2 rounded-xl border border-[#E7E7E7] bg-white hover:bg-[#F8F8F8] text-[#111111] font-semibold text-xs flex flex-col items-center justify-center transition hover:scale-[1.02]">
               <span class="text-sm font-extrabold">2 Clips</span>
-              <span class="text-[10px] text-gray-400 font-medium mt-0.5">Top 2 Moments</span>
+              <span class="text-[10px] text-[#707070] font-medium mt-0.5">Top 2 Moments</span>
             </button>
-            <button type="button" onclick="setTargetClipsCount(3)" id="pill-count-3" class="count-pill py-2.5 px-2 rounded-xl border border-white/10 bg-[#0a0f1d] hover:bg-white/5 text-gray-300 font-semibold text-xs flex flex-col items-center justify-center transition hover:scale-[1.02]">
+            <button type="button" onclick="setTargetClipsCount(3)" id="pill-count-3" class="count-pill py-2.5 px-2 rounded-xl border border-[#E7E7E7] bg-white hover:bg-[#F8F8F8] text-[#111111] font-semibold text-xs flex flex-col items-center justify-center transition hover:scale-[1.02]">
               <span class="text-sm font-extrabold">3 Clips</span>
-              <span class="text-[10px] text-gray-400 font-medium mt-0.5">Tri-Pack</span>
+              <span class="text-[10px] text-[#707070] font-medium mt-0.5">Tri-Pack</span>
             </button>
-            <button type="button" onclick="setTargetClipsCount(5)" id="pill-count-5" class="count-pill py-2.5 px-2 rounded-xl border border-white/10 bg-[#0a0f1d] hover:bg-white/5 text-gray-300 font-semibold text-xs flex flex-col items-center justify-center transition hover:scale-[1.02]">
+            <button type="button" onclick="setTargetClipsCount(5)" id="pill-count-5" class="count-pill py-2.5 px-2 rounded-xl border border-[#E7E7E7] bg-white hover:bg-[#F8F8F8] text-[#111111] font-semibold text-xs flex flex-col items-center justify-center transition hover:scale-[1.02]">
               <span class="text-sm font-extrabold">5 Clips</span>
-              <span class="text-[10px] text-gray-400 font-medium mt-0.5">Key Highlights</span>
+              <span class="text-[10px] text-[#707070] font-medium mt-0.5">Key Highlights</span>
             </button>
-            <button type="button" onclick="setTargetClipsCount(10)" id="pill-count-10" class="count-pill py-2.5 px-2 rounded-xl border border-white/10 bg-[#0a0f1d] hover:bg-white/5 text-gray-300 font-semibold text-xs flex flex-col items-center justify-center transition hover:scale-[1.02]">
+            <button type="button" onclick="setTargetClipsCount(10)" id="pill-count-10" class="count-pill py-2.5 px-2 rounded-xl border border-[#E7E7E7] bg-white hover:bg-[#F8F8F8] text-[#111111] font-semibold text-xs flex flex-col items-center justify-center transition hover:scale-[1.02]">
               <span class="text-sm font-extrabold">10 Clips</span>
-              <span class="text-[10px] text-gray-400 font-medium mt-0.5">Full Pack</span>
+              <span class="text-[10px] text-[#707070] font-medium mt-0.5">Full Pack</span>
             </button>
           </div>
           <input type="hidden" id="selected-target-clips" value="1">
         </div>
 
         <!-- Layout & Gaming Facecam Strategy Selection -->
-        <div class="space-y-2 pt-2 border-t border-white/5">
+        <div class="space-y-2 pt-2 border-t border-[#E7E7E7]">
           <div class="flex items-center justify-between">
-            <label class="text-xs font-bold text-gray-200 uppercase tracking-wide flex items-center space-x-1.5">
-              <i data-lucide="layout" class="w-3.5 h-3.5 text-cyan-400"></i>
+            <label class="text-xs font-bold text-[#111111] uppercase tracking-wide flex items-center space-x-1.5">
+              <i data-lucide="layout" class="w-3.5 h-3.5 text-[#111111]"></i>
               <span>Layout & Gaming Split Screen</span>
             </label>
-            <span class="text-[10px] text-indigo-300 bg-indigo-500/10 border border-indigo-500/20 px-2 py-0.5 rounded-full">
+            <span class="text-[10px] text-[#111111] bg-[#F1F1F1] border border-[#E7E7E7] px-2 py-0.5 rounded-full font-mono">
               Hardware NVENC Accelerated
             </span>
           </div>
 
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="layout-strategy-selector">
-            <button type="button" onclick="selectLayoutStrategy('auto')" id="layout-pill-auto" class="layout-pill py-2 px-2.5 rounded-xl border border-indigo-500 bg-indigo-600/30 text-white font-bold text-xs flex items-center justify-center space-x-1.5 transition hover:scale-[1.02]">
+            <button type="button" onclick="selectLayoutStrategy('auto')" id="layout-pill-auto" class="layout-pill py-2 px-2.5 rounded-xl border border-[#111111] bg-[#111111] text-white font-bold text-xs flex items-center justify-center space-x-1.5 transition hover:scale-[1.02]">
               <i data-lucide="wand-2" class="w-3.5 h-3.5 text-amber-400"></i>
               <span>Auto (Smart Detect)</span>
             </button>
-            <button type="button" onclick="selectLayoutStrategy('split_screen_gaming')" id="layout-pill-split_screen_gaming" class="layout-pill py-2 px-2.5 rounded-xl border border-white/10 bg-[#0a0f1d] hover:bg-white/5 text-gray-300 font-semibold text-xs flex items-center justify-center space-x-1.5 transition hover:scale-[1.02]">
-              <i data-lucide="gamepad-2" class="w-3.5 h-3.5 text-emerald-400"></i>
+            <button type="button" onclick="selectLayoutStrategy('split_screen_gaming')" id="layout-pill-split_screen_gaming" class="layout-pill py-2 px-2.5 rounded-xl border border-[#E7E7E7] bg-white hover:bg-[#F8F8F8] text-[#111111] font-semibold text-xs flex items-center justify-center space-x-1.5 transition hover:scale-[1.02]">
+              <i data-lucide="gamepad-2" class="w-3.5 h-3.5 text-emerald-600"></i>
               <span>50/50 Gaming Split</span>
             </button>
-            <button type="button" onclick="selectLayoutStrategy('blur_background')" id="layout-pill-blur_background" class="layout-pill py-2 px-2.5 rounded-xl border border-white/10 bg-[#0a0f1d] hover:bg-white/5 text-gray-300 font-semibold text-xs flex items-center justify-center space-x-1.5 transition hover:scale-[1.02]">
-              <i data-lucide="sparkles" class="w-3.5 h-3.5 text-cyan-400"></i>
+            <button type="button" onclick="selectLayoutStrategy('blur_background')" id="layout-pill-blur_background" class="layout-pill py-2 px-2.5 rounded-xl border border-[#E7E7E7] bg-white hover:bg-[#F8F8F8] text-[#111111] font-semibold text-xs flex items-center justify-center space-x-1.5 transition hover:scale-[1.02]">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-500"></i>
               <span>Bokeh Blurred</span>
             </button>
-            <button type="button" onclick="selectLayoutStrategy('speaker_tracking')" id="layout-pill-speaker_tracking" class="layout-pill py-2 px-2.5 rounded-xl border border-white/10 bg-[#0a0f1d] hover:bg-white/5 text-gray-300 font-semibold text-xs flex items-center justify-center space-x-1.5 transition hover:scale-[1.02]">
-              <i data-lucide="focus" class="w-3.5 h-3.5 text-purple-400"></i>
+            <button type="button" onclick="selectLayoutStrategy('speaker_tracking')" id="layout-pill-speaker_tracking" class="layout-pill py-2 px-2.5 rounded-xl border border-[#E7E7E7] bg-white hover:bg-[#F8F8F8] text-[#111111] font-semibold text-xs flex items-center justify-center space-x-1.5 transition hover:scale-[1.02]">
+              <i data-lucide="focus" class="w-3.5 h-3.5 text-[#111111]"></i>
               <span>Speaker Track</span>
             </button>
           </div>
@@ -324,31 +508,31 @@
 
         <!-- Action Row under Link Box -->
         <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-1">
-          <div class="text-[11px] text-gray-500 flex items-center space-x-1.5">
-            <i data-lucide="info" class="w-3.5 h-3.5 text-indigo-400 flex-shrink-0"></i>
+          <div class="text-[11px] text-[#707070] flex items-center space-x-1.5">
+            <i data-lucide="info" class="w-3.5 h-3.5 text-[#111111] flex-shrink-0"></i>
             <span>Supports 1080p, 4K, podcasts (1-3+ hrs), and live streams.</span>
           </div>
           <div class="flex items-center space-x-2.5">
-            <button type="button" id="btn-inspect-url" onclick="fetchAndAnalyzeLink()" class="flex-1 sm:flex-none px-4 py-2.5 bg-white/5 hover:bg-white/10 border border-white/10 text-white rounded-xl text-xs font-semibold transition flex items-center justify-center space-x-1.5 shadow-sm">
-              <i data-lucide="search" class="w-3.5 h-3.5 text-indigo-400"></i>
+            <button type="button" id="btn-inspect-url" onclick="fetchAndAnalyzeLink()" class="flex-1 sm:flex-none btn-secondary px-4 py-2 text-xs font-semibold flex items-center justify-center space-x-1.5 shadow-sm">
+              <i data-lucide="search" class="w-3.5 h-3.5 text-[#111111]"></i>
               <span>Preview Link</span>
             </button>
-            <button type="button" id="btn-quick-generate" onclick="fetchAndDirectGenerateClips()" class="flex-1 sm:flex-none px-5 py-2.5 bg-gradient-to-r from-red-600 via-indigo-600 to-cyan-500 hover:opacity-95 text-white rounded-xl text-xs font-bold transition flex items-center justify-center space-x-2 shadow-lg shadow-indigo-600/25">
-              <i data-lucide="scissors" class="w-4 h-4"></i>
+            <button type="button" id="btn-quick-generate" onclick="fetchAndDirectGenerateClips()" class="flex-1 sm:flex-none btn-primary px-5 py-2 text-xs font-bold flex items-center justify-center space-x-2 shadow-sm">
+              <i data-lucide="scissors" class="w-4 h-4 text-white"></i>
               <span id="btn-quick-generate-text">Cut 1 Best Moment Clip</span>
             </button>
           </div>
         </div>
 
         <!-- Quick Example Links -->
-        <div class="pt-3 border-t border-white/5 flex flex-wrap items-center gap-2">
-          <span class="text-[11px] text-gray-400 font-medium">Try an example:</span>
-          <button type="button" onclick="loadExampleUrl('https://www.youtube.com/watch?v=kYv_8wW73Qo')" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] text-gray-300 transition flex items-center space-x-1">
-            <i data-lucide="mic" class="w-3 h-3 text-indigo-400"></i>
+        <div class="pt-3 border-t border-[#E7E7E7] flex flex-wrap items-center gap-2">
+          <span class="text-[11px] text-[#707070] font-medium">Try an example:</span>
+          <button type="button" onclick="loadExampleUrl('https://www.youtube.com/watch?v=kYv_8wW73Qo')" class="px-2.5 py-1 rounded-full bg-[#F8F8F8] hover:bg-[#F1F1F1] border border-[#E7E7E7] text-[11px] text-[#111111] transition flex items-center space-x-1">
+            <i data-lucide="mic" class="w-3 h-3 text-[#111111]"></i>
             <span>Lex Fridman AI Podcast</span>
           </button>
-          <button type="button" onclick="loadExampleUrl('https://www.youtube.com/watch?v=SwQhKFMxmDY')" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] text-gray-300 transition flex items-center space-x-1">
-            <i data-lucide="brain" class="w-3 h-3 text-cyan-400"></i>
+          <button type="button" onclick="loadExampleUrl('https://www.youtube.com/watch?v=SwQhKFMxmDY')" class="px-2.5 py-1 rounded-full bg-[#F8F8F8] hover:bg-[#F1F1F1] border border-[#E7E7E7] text-[11px] text-[#111111] transition flex items-center space-x-1">
+            <i data-lucide="brain" class="w-3 h-3 text-[#111111]"></i>
             <span>Huberman Lab</span>
           </button>
         </div>
@@ -356,22 +540,22 @@
 
       <!-- ELEGANT DIVIDER -->
       <div class="relative flex py-2 items-center">
-        <div class="flex-grow border-t border-slate-700/60"></div>
-        <span class="flex-shrink mx-4 text-xs font-bold text-slate-400 uppercase tracking-widest flex items-center space-x-1.5">
-          <i data-lucide="upload" class="w-3.5 h-3.5 text-indigo-400"></i>
+        <div class="flex-grow border-t border-[#E7E7E7]"></div>
+        <span class="flex-shrink mx-4 text-xs font-bold text-[#707070] uppercase tracking-widest flex items-center space-x-1.5">
+          <i data-lucide="upload" class="w-3.5 h-3.5 text-[#111111]"></i>
           <span>OR UPLOAD VIDEO FILE DIRECTLY</span>
         </span>
-        <div class="flex-grow border-t border-slate-700/60"></div>
+        <div class="flex-grow border-t border-[#E7E7E7]"></div>
       </div>
 
       <!-- UPLOAD VIDEO FILE UNDER THE PASTE LINK BOX -->
-      <div class="studio-card p-6 sm:p-7 space-y-5 bg-[#11192e] border-indigo-500/30 shadow-xl">
+      <div class="studio-card p-6 sm:p-7 space-y-5 bg-white border border-[#E7E7E7] rounded-2xl">
         <div class="flex items-center justify-between">
           <div class="flex items-center space-x-2">
-            <span class="text-xs font-bold text-gray-200 uppercase tracking-wide">Upload Video File</span>
-            <span class="bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 px-2 py-0.5 rounded-full text-[10px] font-semibold">Local File Upload</span>
+            <span class="text-xs font-bold text-[#111111] uppercase tracking-wide">Upload Video File</span>
+            <span class="bg-[#F1F1F1] text-[#111111] border border-[#E7E7E7] px-2 py-0.5 rounded-full text-[10px] font-semibold">Local File Upload</span>
           </div>
-          <span class="text-xs text-gray-400">MP4, MOV, MKV, WebM up to 10GB</span>
+          <span class="text-xs text-[#707070]">MP4, MOV, MKV, WebM up to 10GB</span>
         </div>
 
         <input type="file" id="video-file-input" class="hidden" accept="video/*,.mp4,.mov,.mkv,.webm,.avi,.m4v" onchange="handleVideoFileSelected(event)">
@@ -383,42 +567,42 @@
           ondragover="handleVideoDragOver(event)" 
           ondragleave="handleVideoDragLeave(event)" 
           ondrop="handleVideoDrop(event)"
-          class="border-2 border-dashed border-indigo-500/30 hover:border-indigo-400/80 rounded-2xl p-7 text-center cursor-pointer transition bg-[#0a0f1d]/70 hover:bg-[#0a0f1d] group">
-          <div class="w-12 h-12 mx-auto mb-3 rounded-full bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400 group-hover:scale-110 transition">
-            <i data-lucide="video" class="w-6 h-6"></i>
+          class="border-2 border-dashed border-[#E7E7E7] hover:border-[#111111] rounded-2xl p-7 text-center cursor-pointer transition bg-[#F8F8F8] hover:bg-[#F1F1F1] group">
+          <div class="w-12 h-12 mx-auto mb-3 rounded-full bg-white border border-[#E7E7E7] flex items-center justify-center text-[#111111] group-hover:scale-105 transition shadow-sm">
+            <i data-lucide="video" class="w-5 h-5 text-[#111111]"></i>
           </div>
-          <p class="text-sm font-semibold text-white group-hover:text-indigo-300 transition">
+          <p class="text-sm font-semibold text-[#111111] transition">
             Click to browse or drag & drop video here
           </p>
-          <p class="text-xs text-gray-500 mt-1">
+          <p class="text-xs text-[#707070] mt-1">
             Supports MP4, MOV, MKV, WebM, AVI (1080p, 4K, 1-3+ hour long videos)
           </p>
         </div>
 
         <!-- Selected Video File Card -->
-        <div id="video-selected-card" class="hidden p-4 rounded-xl bg-[#090e1d] border border-indigo-500/40 flex items-center justify-between">
+        <div id="video-selected-card" class="hidden p-4 rounded-xl bg-[#F8F8F8] border border-[#E7E7E7] flex items-center justify-between">
           <div class="flex items-center space-x-3 min-w-0">
-            <div class="w-10 h-10 rounded-lg bg-indigo-500/20 text-indigo-400 flex items-center justify-center flex-shrink-0">
+            <div class="w-10 h-10 rounded-lg bg-white border border-[#E7E7E7] text-[#111111] flex items-center justify-center flex-shrink-0 shadow-sm">
               <i data-lucide="film" class="w-5 h-5"></i>
             </div>
             <div class="min-w-0">
-              <div id="video-selected-name" class="text-xs font-bold text-white truncate">my_podcast_recording.mp4</div>
-              <div id="video-selected-meta" class="text-[11px] text-gray-400">142.5 MB • MP4 Video</div>
+              <div id="video-selected-name" class="text-xs font-bold text-[#111111] truncate">my_podcast_recording.mp4</div>
+              <div id="video-selected-meta" class="text-[11px] text-[#707070]">142.5 MB • MP4 Video</div>
             </div>
           </div>
-          <button type="button" onclick="clearSelectedVideoFile()" class="px-2.5 py-1.5 bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white rounded-lg text-xs transition flex items-center space-x-1">
+          <button type="button" onclick="clearSelectedVideoFile()" class="px-2.5 py-1.5 bg-white border border-[#E7E7E7] text-[#111111] rounded-lg text-xs transition flex items-center space-x-1 shadow-sm">
             <i data-lucide="x" class="w-3.5 h-3.5"></i>
             <span>Change</span>
           </button>
         </div>
 
         <!-- Clips Count Indicator for Upload -->
-        <div class="flex items-center justify-between text-xs text-gray-400 bg-white/5 p-3 rounded-xl border border-white/5">
-          <span class="flex items-center space-x-1.5 font-medium">
-            <i data-lucide="scissors" class="w-3.5 h-3.5 text-indigo-400"></i>
+        <div class="flex items-center justify-between text-xs text-[#707070] bg-[#F8F8F8] p-3 rounded-xl border border-[#E7E7E7]">
+          <span class="flex items-center space-x-1.5 font-medium text-[#111111]">
+            <i data-lucide="scissors" class="w-3.5 h-3.5 text-[#111111]"></i>
             <span>Clips to extract:</span>
           </span>
-          <span id="video-upload-clips-count-label" class="text-amber-300 font-bold bg-amber-500/10 px-2.5 py-0.5 rounded-full border border-amber-500/20">
+          <span id="video-upload-clips-count-label" class="text-[#111111] font-bold bg-white px-2.5 py-0.5 rounded-full border border-[#E7E7E7]">
             1 Clip (Selected above)
           </span>
         </div>
@@ -428,20 +612,20 @@
           type="button" 
           id="btn-upload-video-submit" 
           onclick="submitVideoFileUpload()" 
-          class="w-full py-3.5 rounded-xl bg-gradient-to-r from-indigo-600 via-indigo-500 to-cyan-500 hover:opacity-95 text-white font-bold text-sm shadow-lg shadow-indigo-600/25 flex items-center justify-center space-x-2 transition">
-          <i data-lucide="scissors" class="w-4 h-4"></i>
+          class="w-full py-3.5 rounded-xl btn-primary text-sm font-bold flex items-center justify-center space-x-2">
+          <i data-lucide="scissors" class="w-4 h-4 text-white"></i>
           <span id="btn-upload-video-text">Upload & Cut 1 Best Moment Clip</span>
         </button>
       </div>
 
       <!-- Inspected Video Preview & Configuration Card (reveals once fetched) -->
-      <div id="youtube-preview-card" class="hidden studio-card p-6 rounded-2xl border border-indigo-500/40 bg-[#0f1629] space-y-5 shadow-2xl">
-        <div class="flex items-center justify-between border-b border-white/5 pb-3">
-          <div class="flex items-center space-x-2 text-xs font-bold text-emerald-400 uppercase tracking-wider">
-            <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400"></i>
+      <div id="youtube-preview-card" class="hidden studio-card p-6 rounded-2xl border border-[#E7E7E7] bg-white space-y-5 shadow-lg">
+        <div class="flex items-center justify-between border-b border-[#E7E7E7] pb-3">
+          <div class="flex items-center space-x-2 text-xs font-bold text-emerald-600 uppercase tracking-wider">
+            <i data-lucide="check-circle" class="w-4 h-4 text-emerald-600"></i>
             <span>Video Link Verified & Ready to Analyze</span>
           </div>
-          <button onclick="clearLinkInput()" class="text-xs text-gray-500 hover:text-red-400 transition flex items-center space-x-1">
+          <button onclick="clearLinkInput()" class="text-xs text-[#707070] hover:text-red-600 transition flex items-center space-x-1">
             <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
             <span>Change Link</span>
           </button>
@@ -449,7 +633,7 @@
 
         <!-- Video Metadata Preview -->
         <div class="flex flex-col sm:flex-row items-start sm:items-center space-y-3 sm:space-y-0 sm:space-x-4">
-          <div class="relative w-full sm:w-48 aspect-video rounded-xl overflow-hidden bg-black flex-shrink-0 border border-white/10 shadow-md">
+          <div class="relative w-full sm:w-48 aspect-video rounded-xl overflow-hidden bg-black flex-shrink-0 border border-[#E7E7E7] shadow-sm">
             <img id="yt-preview-thumb" src="" alt="Thumbnail" class="w-full h-full object-cover">
             <div id="yt-live-tag" class="hidden absolute top-2 left-2 bg-red-600 text-white font-extrabold text-[9px] uppercase px-2 py-0.5 rounded shadow">
               LIVE STREAM
@@ -459,32 +643,32 @@
             </div>
           </div>
           <div class="flex-1 min-w-0 space-y-1.5">
-            <h4 id="yt-preview-title" class="text-base font-bold text-white line-clamp-2 leading-snug">Video Title</h4>
-            <div class="flex items-center space-x-2 text-xs text-indigo-300">
-              <i data-lucide="user" class="w-3.5 h-3.5"></i>
+            <h4 id="yt-preview-title" class="text-base font-bold text-[#111111] line-clamp-2 leading-snug">Video Title</h4>
+            <div class="flex items-center space-x-2 text-xs text-[#707070]">
+              <i data-lucide="user" class="w-3.5 h-3.5 text-[#111111]"></i>
               <span id="yt-preview-uploader">Channel Name</span>
             </div>
-            <p id="yt-preview-desc" class="text-xs text-gray-400 line-clamp-2">Video description...</p>
+            <p id="yt-preview-desc" class="text-xs text-[#707070] line-clamp-2">Video description...</p>
           </div>
         </div>
 
         <!-- Content Type Preset -->
         <div>
-          <label class="block text-xs font-semibold text-gray-300 uppercase mb-1.5">Content Type Preset</label>
+          <label class="block text-xs font-semibold text-[#111111] uppercase mb-1.5">Content Type Preset</label>
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            <button type="button" onclick="selectPreset(this, 'podcast')" class="preset-btn px-3 py-2 rounded-lg border border-indigo-500/40 bg-indigo-500/10 text-xs font-medium text-indigo-300 flex items-center justify-center space-x-1.5">
+            <button type="button" onclick="selectPreset(this, 'podcast')" class="preset-btn px-3 py-2 rounded-xl border border-[#111111] bg-[#111111] text-xs font-medium text-white flex items-center justify-center space-x-1.5 shadow-sm">
               <i data-lucide="mic" class="w-3.5 h-3.5"></i>
               <span>Podcast</span>
             </button>
-            <button type="button" onclick="selectPreset(this, 'interview')" class="preset-btn px-3 py-2 rounded-lg border border-white/10 bg-[#0a0f1d] text-xs font-medium text-gray-400 flex items-center justify-center space-x-1.5">
+            <button type="button" onclick="selectPreset(this, 'interview')" class="preset-btn px-3 py-2 rounded-xl border border-[#E7E7E7] bg-white text-xs font-medium text-[#707070] flex items-center justify-center space-x-1.5 hover:bg-[#F8F8F8]">
               <i data-lucide="users" class="w-3.5 h-3.5"></i>
               <span>Interview</span>
             </button>
-            <button type="button" onclick="selectPreset(this, 'lecture')" class="preset-btn px-3 py-2 rounded-lg border border-white/10 bg-[#0a0f1d] text-xs font-medium text-gray-400 flex items-center justify-center space-x-1.5">
+            <button type="button" onclick="selectPreset(this, 'lecture')" class="preset-btn px-3 py-2 rounded-xl border border-[#E7E7E7] bg-white text-xs font-medium text-[#707070] flex items-center justify-center space-x-1.5 hover:bg-[#F8F8F8]">
               <i data-lucide="graduation-cap" class="w-3.5 h-3.5"></i>
               <span>Lecture</span>
             </button>
-            <button type="button" onclick="selectPreset(this, 'gaming')" class="preset-btn px-3 py-2 rounded-lg border border-white/10 bg-[#0a0f1d] text-xs font-medium text-gray-400 flex items-center justify-center space-x-1.5">
+            <button type="button" onclick="selectPreset(this, 'gaming')" class="preset-btn px-3 py-2 rounded-xl border border-[#E7E7E7] bg-white text-xs font-medium text-[#707070] flex items-center justify-center space-x-1.5 hover:bg-[#F8F8F8]">
               <i data-lucide="gamepad-2" class="w-3.5 h-3.5"></i>
               <span>Gaming / Stream</span>
             </button>
@@ -493,15 +677,15 @@
 
         <!-- Custom Title Option -->
         <div>
-          <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Project Title (Optional)</label>
-          <input type="text" id="yt-custom-title" class="w-full bg-[#0a0f1d] border border-white/10 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-indigo-500" placeholder="Leave empty to use original YouTube title">
+          <label class="block text-xs font-semibold text-[#111111] uppercase mb-1">Project Title (Optional)</label>
+          <input type="text" id="yt-custom-title" class="w-full bg-white border border-[#E7E7E7] rounded-xl px-3.5 py-2 text-xs text-[#111111] focus:outline-none focus:border-[#111111]" placeholder="Leave empty to use original YouTube title">
         </div>
 
         <!-- Target Clips (Only 1 Clip) & Aspect Ratio -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-white/5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-[#E7E7E7]">
           <div>
-            <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Target Highlights</label>
-            <select id="yt-clips-count" onchange="setTargetClipsCount(parseInt(this.value))" class="w-full bg-[#0a0f1d] border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500">
+            <label class="block text-xs font-semibold text-[#111111] uppercase mb-1">Target Highlights</label>
+            <select id="yt-clips-count" onchange="setTargetClipsCount(parseInt(this.value))" class="w-full bg-white border border-[#E7E7E7] rounded-xl px-3 py-2 text-xs text-[#111111] focus:outline-none focus:border-[#111111]">
               <option value="1" selected>1 Clip (Single Best Moment)</option>
               <option value="2">2 Clips (Top 2 Moments)</option>
               <option value="3">3 Clips (Tri-Pack)</option>
@@ -510,8 +694,8 @@
             </select>
           </div>
           <div>
-            <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Export Aspect Ratio</label>
-            <select id="yt-aspect-ratio" class="w-full bg-[#0a0f1d] border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500">
+            <label class="block text-xs font-semibold text-[#111111] uppercase mb-1">Export Aspect Ratio</label>
+            <select id="yt-aspect-ratio" class="w-full bg-white border border-[#E7E7E7] rounded-xl px-3 py-2 text-xs text-[#111111] focus:outline-none focus:border-[#111111]">
               <option value="9:16" selected>Vertical 9:16 (Shorts / Reels / TikTok)</option>
               <option value="1:1">Square 1:1 (Instagram Feed)</option>
               <option value="16:9">Landscape 16:9 (YouTube Standard)</option>
@@ -520,33 +704,32 @@
         </div>
 
         <!-- Submit Button -->
-        <button id="btn-submit-url" onclick="submitYouTubeProject()" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-red-600 via-indigo-600 to-cyan-500 hover:opacity-95 text-white font-bold text-sm shadow-lg shadow-indigo-600/30 flex items-center justify-center space-x-2 transition">
-          <i data-lucide="scissors" class="w-4 h-4"></i>
+        <button id="btn-submit-url" onclick="submitYouTubeProject()" class="w-full py-3.5 rounded-xl btn-primary text-sm font-bold flex items-center justify-center space-x-2">
+          <i data-lucide="scissors" class="w-4 h-4 text-white"></i>
           <span>Analyze & Cut Best Moment Clip</span>
         </button>
       </div>
     </section>
-    </section>
 
     <!-- 3. PROCESSING PROGRESS VIEW -->
     <section id="view-processing" class="view-panel hidden space-y-6">
-      <div class="studio-card p-6 bg-[#11182c]">
+      <div class="studio-card p-6 bg-white border border-[#E7E7E7] rounded-2xl">
         <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
           <div>
-            <div class="flex items-center space-x-2 text-xs font-semibold text-indigo-400 uppercase tracking-wider mb-1">
-              <span class="w-2 h-2 rounded-full bg-indigo-400 animate-ping"></span>
+            <div class="flex items-center space-x-2 text-xs font-semibold text-[#111111] uppercase tracking-wider mb-1">
+              <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
               <span>Live AI Processing Pipeline</span>
             </div>
-            <h2 id="processing-project-title" class="text-xl sm:text-2xl font-extrabold text-white">Video Processing</h2>
-            <p id="processing-project-meta" class="text-xs text-gray-400 mt-0.5">Analyzing complete timeline chunk-by-chunk...</p>
+            <h2 id="processing-project-title" class="text-xl sm:text-2xl font-extrabold text-[#111111]">Video Processing</h2>
+            <p id="processing-project-meta" class="text-xs text-[#707070] mt-0.5">Analyzing complete timeline chunk-by-chunk...</p>
           </div>
           <div class="flex items-center space-x-3">
-            <button id="cancel-job-btn" onclick="cancelCurrentJob()" class="px-3.5 py-1.5 rounded-lg border border-red-500/40 text-red-400 hover:bg-red-500/10 text-xs font-medium transition flex items-center space-x-1.5">
+            <button id="cancel-job-btn" onclick="cancelCurrentJob()" class="px-3.5 py-1.5 rounded-full border border-red-300 text-red-600 hover:bg-red-50 text-xs font-medium transition flex items-center space-x-1.5">
               <i data-lucide="square" class="w-3.5 h-3.5"></i>
               <span>Cancel Job</span>
             </button>
-            <button id="view-results-btn" onclick="navigate('results')" class="hidden px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-md transition flex items-center space-x-1.5">
-              <i data-lucide="sparkles" class="w-4 h-4"></i>
+            <button id="view-results-btn" onclick="navigate('results')" class="hidden btn-primary px-4 py-2 text-xs font-semibold flex items-center space-x-1.5">
+              <i data-lucide="sparkles" class="w-4 h-4 text-amber-400"></i>
               <span>View Best Moment Clip</span>
             </button>
           </div>
@@ -555,153 +738,153 @@
         <!-- Overall Progress Percentage Bar -->
         <div class="space-y-2 mb-8">
           <div class="flex justify-between items-center text-sm">
-            <span id="pipeline-current-message" class="font-medium text-gray-300">Initializing pipeline...</span>
-            <span id="pipeline-overall-percent" class="font-bold text-indigo-400 text-base">0%</span>
+            <span id="pipeline-current-message" class="font-medium text-[#111111]">Initializing pipeline...</span>
+            <span id="pipeline-overall-percent" class="font-bold text-[#111111] text-base font-mono">0%</span>
           </div>
-          <div class="w-full h-3 bg-[#080d19] rounded-full overflow-hidden border border-white/5 p-0.5">
-            <div id="pipeline-progress-bar-fill" class="h-full bg-gradient-to-r from-indigo-600 via-indigo-500 to-cyan-400 rounded-full transition-all duration-300 w-0"></div>
+          <div class="w-full h-2.5 bg-[#F1F1F1] rounded-full overflow-hidden border border-[#E7E7E7]">
+            <div id="pipeline-progress-bar-fill" class="h-full bg-[#111111] rounded-full transition-all duration-300 w-0"></div>
           </div>
         </div>
 
         <!-- Engine Performance Telemetry Row -->
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
-          <div class="p-3 rounded-xl bg-[#080d19] border border-white/5 flex items-center space-x-3">
-            <div class="w-9 h-9 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center flex-shrink-0">
+          <div class="p-3.5 rounded-xl bg-[#F8F8F8] border border-[#E7E7E7] flex items-center space-x-3">
+            <div class="w-9 h-9 rounded-lg bg-white border border-[#E7E7E7] text-emerald-600 flex items-center justify-center flex-shrink-0 shadow-sm">
               <i data-lucide="zap" class="w-4 h-4"></i>
             </div>
             <div>
-              <div class="text-[10px] uppercase font-bold text-gray-400 tracking-wider">Engine Mode</div>
-              <div id="metric-hw-accel" class="text-xs font-bold text-white flex items-center space-x-1">
-                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+              <div class="text-[10px] uppercase font-bold text-[#707070] tracking-wider">Engine Mode</div>
+              <div id="metric-hw-accel" class="text-xs font-bold text-[#111111] flex items-center space-x-1">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                 <span>NVENC Hardware</span>
               </div>
             </div>
           </div>
-          <div class="p-3 rounded-xl bg-[#080d19] border border-white/5 flex items-center space-x-3">
-            <div class="w-9 h-9 rounded-lg bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 flex items-center justify-center flex-shrink-0">
+          <div class="p-3.5 rounded-xl bg-[#F8F8F8] border border-[#E7E7E7] flex items-center space-x-3">
+            <div class="w-9 h-9 rounded-lg bg-white border border-[#E7E7E7] text-[#111111] flex items-center justify-center flex-shrink-0 shadow-sm">
               <i data-lucide="crosshair" class="w-4 h-4"></i>
             </div>
             <div>
-              <div class="text-[10px] uppercase font-bold text-gray-400 tracking-wider">Target Clips</div>
-              <div id="metric-target-clips" class="text-xs font-bold text-indigo-300">1 Clip (Best Moment)</div>
+              <div class="text-[10px] uppercase font-bold text-[#707070] tracking-wider">Target Clips</div>
+              <div id="metric-target-clips" class="text-xs font-bold text-[#111111]">1 Clip (Best Moment)</div>
             </div>
           </div>
-          <div class="p-3 rounded-xl bg-[#080d19] border border-white/5 flex items-center space-x-3">
-            <div class="w-9 h-9 rounded-lg bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 flex items-center justify-center flex-shrink-0">
+          <div class="p-3.5 rounded-xl bg-[#F8F8F8] border border-[#E7E7E7] flex items-center space-x-3">
+            <div class="w-9 h-9 rounded-lg bg-white border border-[#E7E7E7] text-[#111111] flex items-center justify-center flex-shrink-0 shadow-sm">
               <i data-lucide="trending-up" class="w-4 h-4"></i>
             </div>
             <div>
-              <div class="text-[10px] uppercase font-bold text-gray-400 tracking-wider">Moments Scored</div>
-              <div id="metric-moments-scored" class="text-xs font-bold text-cyan-300">Evaluating signals...</div>
+              <div class="text-[10px] uppercase font-bold text-[#707070] tracking-wider">Moments Scored</div>
+              <div id="metric-moments-scored" class="text-xs font-bold text-[#111111]">Evaluating signals...</div>
             </div>
           </div>
-          <div class="p-3 rounded-xl bg-[#080d19] border border-white/5 flex items-center space-x-3">
-            <div class="w-9 h-9 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-400 flex items-center justify-center flex-shrink-0">
+          <div class="p-3.5 rounded-xl bg-[#F8F8F8] border border-[#E7E7E7] flex items-center space-x-3">
+            <div class="w-9 h-9 rounded-lg bg-white border border-[#E7E7E7] text-amber-600 flex items-center justify-center flex-shrink-0 shadow-sm">
               <i data-lucide="check-circle-2" class="w-4 h-4"></i>
             </div>
             <div>
-              <div class="text-[10px] uppercase font-bold text-gray-400 tracking-wider">Clips Ready</div>
-              <div id="metric-ready-clips" class="text-xs font-bold text-amber-300">0 Ready</div>
+              <div class="text-[10px] uppercase font-bold text-[#707070] tracking-wider">Clips Ready</div>
+              <div id="metric-ready-clips" class="text-xs font-bold text-[#111111]">0 Ready</div>
             </div>
           </div>
         </div>
 
         <!-- Parallel Multi-Worker Matrix -->
         <div class="space-y-2 mb-8">
-          <div class="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-gray-400 px-1">
-            <span class="flex items-center space-x-1.5">
-              <i data-lucide="cpu" class="w-3.5 h-3.5 text-indigo-400"></i>
+          <div class="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-[#707070] px-1">
+            <span class="flex items-center space-x-1.5 text-[#111111]">
+              <i data-lucide="cpu" class="w-3.5 h-3.5"></i>
               <span>Parallel Multi-Worker Pipeline Matrix</span>
             </span>
-            <span class="text-[10px] text-cyan-400 bg-cyan-500/10 border border-cyan-500/20 px-2 py-0.5 rounded-full">
-              Non-Sequential • Concurrent Threads
+            <span class="text-[10px] text-[#707070] bg-[#F1F1F1] border border-[#E7E7E7] px-2 py-0.5 rounded-full font-mono">
+              Concurrent Threads
             </span>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <!-- Worker 1: Ingestion -->
-            <div id="task-card-ingest" class="p-3.5 rounded-xl border border-white/5 bg-[#090e1c] flex flex-col justify-between space-y-2 transition">
+            <div id="task-card-ingest" class="p-3.5 rounded-xl border border-[#E7E7E7] bg-white flex flex-col justify-between space-y-2 transition shadow-sm">
               <div class="flex items-center justify-between">
                 <div class="flex items-center space-x-2">
-                  <div class="w-7 h-7 rounded-lg bg-blue-500/10 border border-blue-500/20 text-blue-400 flex items-center justify-center">
+                  <div class="w-7 h-7 rounded-lg bg-[#F8F8F8] border border-[#E7E7E7] text-[#111111] flex items-center justify-center">
                     <i data-lucide="download-cloud" class="w-3.5 h-3.5"></i>
                   </div>
-                  <span class="text-xs font-bold text-gray-200">1. Ingestion</span>
+                  <span class="text-xs font-bold text-[#111111]">1. Ingestion</span>
                 </div>
-                <span id="task-badge-ingest" class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-white/5 text-gray-400">Pending</span>
+                <span id="task-badge-ingest" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#F1F1F1] text-[#707070] border border-[#E7E7E7]">Pending</span>
               </div>
-              <p id="task-desc-ingest" class="text-[11px] text-gray-400 line-clamp-2">Direct stream download & frame container probe</p>
+              <p id="task-desc-ingest" class="text-[11px] text-[#707070] line-clamp-2">Direct stream download & frame container probe</p>
             </div>
 
             <!-- Worker 2: Audio & Whisper -->
-            <div id="task-card-audio" class="p-3.5 rounded-xl border border-white/5 bg-[#090e1c] flex flex-col justify-between space-y-2 transition">
+            <div id="task-card-audio" class="p-3.5 rounded-xl border border-[#E7E7E7] bg-white flex flex-col justify-between space-y-2 transition shadow-sm">
               <div class="flex items-center justify-between">
                 <div class="flex items-center space-x-2">
-                  <div class="w-7 h-7 rounded-lg bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 flex items-center justify-center">
+                  <div class="w-7 h-7 rounded-lg bg-[#F8F8F8] border border-[#E7E7E7] text-[#111111] flex items-center justify-center">
                     <i data-lucide="activity" class="w-3.5 h-3.5"></i>
                   </div>
-                  <span class="text-xs font-bold text-gray-200">2. Acoustic & Speech</span>
+                  <span class="text-xs font-bold text-[#111111]">2. Acoustic & Speech</span>
                 </div>
-                <span id="task-badge-audio" class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-white/10 text-gray-400">Pending</span>
+                <span id="task-badge-audio" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#F1F1F1] text-[#707070] border border-[#E7E7E7]">Pending</span>
               </div>
-              <p id="task-desc-audio" class="text-[11px] text-gray-400 line-clamp-2">RMS volume spikes & Whisper ASR transcription</p>
+              <p id="task-desc-audio" class="text-[11px] text-[#707070] line-clamp-2">RMS volume spikes & Whisper ASR transcription</p>
             </div>
 
             <!-- Worker 3: Visual & Facecam -->
-            <div id="task-card-visual" class="p-3.5 rounded-xl border border-white/5 bg-[#090e1c] flex flex-col justify-between space-y-2 transition">
+            <div id="task-card-visual" class="p-3.5 rounded-xl border border-[#E7E7E7] bg-white flex flex-col justify-between space-y-2 transition shadow-sm">
               <div class="flex items-center justify-between">
                 <div class="flex items-center space-x-2">
-                  <div class="w-7 h-7 rounded-lg bg-purple-500/10 border border-purple-500/20 text-purple-400 flex items-center justify-center">
+                  <div class="w-7 h-7 rounded-lg bg-[#F8F8F8] border border-[#E7E7E7] text-[#111111] flex items-center justify-center">
                     <i data-lucide="scan-face" class="w-3.5 h-3.5"></i>
                   </div>
-                  <span class="text-xs font-bold text-gray-200">3. Visual & Facecam</span>
+                  <span class="text-xs font-bold text-[#111111]">3. Visual & Facecam</span>
                 </div>
-                <span id="task-badge-visual" class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-white/5 text-gray-400">Pending</span>
+                <span id="task-badge-visual" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#F1F1F1] text-[#707070] border border-[#E7E7E7]">Pending</span>
               </div>
-              <p id="task-desc-visual" class="text-[11px] text-gray-400 line-clamp-2">Optical motion energy & webcam locator</p>
+              <p id="task-desc-visual" class="text-[11px] text-[#707070] line-clamp-2">Optical motion energy & webcam locator</p>
             </div>
 
             <!-- Worker 4: Render Pool -->
-            <div id="task-card-render" class="p-3.5 rounded-xl border border-white/5 bg-[#090e1c] flex flex-col justify-between space-y-2 transition">
+            <div id="task-card-render" class="p-3.5 rounded-xl border border-[#E7E7E7] bg-white flex flex-col justify-between space-y-2 transition shadow-sm">
               <div class="flex items-center justify-between">
                 <div class="flex items-center space-x-2">
-                  <div class="w-7 h-7 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center">
+                  <div class="w-7 h-7 rounded-lg bg-[#F8F8F8] border border-[#E7E7E7] text-[#111111] flex items-center justify-center">
                     <i data-lucide="film" class="w-3.5 h-3.5"></i>
                   </div>
-                  <span class="text-xs font-bold text-gray-200">4. Render Pool</span>
+                  <span class="text-xs font-bold text-[#111111]">4. Render Pool</span>
                 </div>
-                <span id="task-badge-render" class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-white/10 text-gray-400">Pending</span>
+                <span id="task-badge-render" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#F1F1F1] text-[#707070] border border-[#E7E7E7]">Pending</span>
               </div>
-              <p id="task-desc-render" class="text-[11px] text-gray-400 line-clamp-2">Concurrent NVENC vertical 9:16 rendering</p>
+              <p id="task-desc-render" class="text-[11px] text-[#707070] line-clamp-2">Concurrent NVENC vertical 9:16 rendering</p>
             </div>
           </div>
         </div>
 
         <!-- Live Instant Ready Clips Feed -->
-        <div id="live-streaming-clips-section" class="mb-8 p-4 rounded-2xl bg-[#090e1c] border border-indigo-500/30 shadow-inner">
-          <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 mb-4 pb-3 border-b border-white/5">
+        <div id="live-streaming-clips-section" class="mb-8 p-4 rounded-2xl bg-[#F8F8F8] border border-[#E7E7E7]">
+          <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 mb-4 pb-3 border-b border-[#E7E7E7]">
             <div>
               <div class="flex items-center space-x-2">
                 <span class="flex h-2.5 w-2.5 relative">
                   <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                   <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
                 </span>
-                <h3 class="text-sm font-bold text-white flex items-center space-x-1.5">
+                <h3 class="text-sm font-bold text-[#111111] flex items-center space-x-1.5">
                   <span>Instant Clip Stream</span>
-                  <span class="text-[10px] bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 px-2 py-0.5 rounded-md">Live Preview & Download</span>
+                  <span class="text-[10px] bg-white text-emerald-700 border border-[#E7E7E7] px-2 py-0.5 rounded-full">Live Preview & Download</span>
                 </h3>
               </div>
-              <p class="text-xs text-gray-400 mt-0.5">Clips appear here as soon as they render — no waiting for the whole batch!</p>
+              <p class="text-xs text-[#707070] mt-0.5">Clips appear here as soon as they render — no waiting for the whole batch!</p>
             </div>
-            <div id="live-clip-counter-pill" class="text-xs font-bold text-indigo-300 bg-indigo-500/10 border border-indigo-500/20 px-3 py-1 rounded-full">
+            <div id="live-clip-counter-pill" class="text-xs font-semibold text-[#111111] bg-white border border-[#E7E7E7] px-3 py-1 rounded-full shadow-sm">
               Waiting for first clip...
             </div>
           </div>
 
           <!-- Clips Cards Container -->
           <div id="live-streaming-clips-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            <div id="live-clip-empty-placeholder" class="col-span-full py-8 text-center text-gray-500 space-y-2">
-              <i data-lucide="loader" class="w-6 h-6 mx-auto animate-spin text-indigo-400"></i>
+            <div id="live-clip-empty-placeholder" class="col-span-full py-8 text-center text-[#707070] space-y-2">
+              <i data-lucide="loader" class="w-6 h-6 mx-auto animate-spin text-[#111111]"></i>
               <p class="text-xs">Analyzing timeline signals... First clip will appear right here momentarily.</p>
             </div>
           </div>
@@ -709,15 +892,15 @@
 
         <!-- Live Terminal Stream -->
         <div>
-          <div class="flex items-center justify-between text-xs text-gray-400 mb-2">
-            <span class="flex items-center space-x-1.5 font-mono">
-              <i data-lucide="terminal" class="w-3.5 h-3.5 text-indigo-400"></i>
+          <div class="flex items-center justify-between text-xs text-[#707070] mb-2">
+            <span class="flex items-center space-x-1.5 font-mono text-[#111111]">
+              <i data-lucide="terminal" class="w-3.5 h-3.5"></i>
               <span>Worker Log Stream</span>
             </span>
-            <button onclick="clearTerminalLogs()" class="hover:text-white">Clear</button>
+            <button onclick="clearTerminalLogs()" class="hover:text-[#111111] transition">Clear</button>
           </div>
           <div id="processing-terminal" class="log-terminal h-48 rounded-xl p-4 overflow-y-auto space-y-1">
-            <div><span class="text-gray-500">[00:00:00]</span> AutoClip Studio worker connected.</div>
+            <div><span class="text-[#999999]">[00:00:00]</span> CLIPVERSE worker connected.</div>
           </div>
         </div>
       </div>
@@ -727,20 +910,20 @@
     <section id="view-results" class="view-panel hidden space-y-6">
       <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <div class="inline-flex items-center space-x-1.5 text-xs font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-3 py-0.5 rounded-full mb-1">
-            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+          <div class="inline-flex items-center space-x-1.5 text-xs font-semibold text-[#111111] bg-[#F1F1F1] border border-[#E7E7E7] px-3 py-0.5 rounded-full mb-1">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-500"></i>
             <span>AI Multi-Criteria Selection Complete</span>
           </div>
-          <h2 class="text-2xl font-extrabold text-white">The Best Moment Clip</h2>
-          <p class="text-sm text-gray-400">AI evaluated your complete video timeline and extracted the #1 highest-engagement viral short clip.</p>
+          <h2 class="text-2xl font-extrabold text-[#111111]">The Best Moment Clip</h2>
+          <p class="text-sm text-[#707070]">AI evaluated your complete video timeline and extracted the highest-engagement viral short clip.</p>
         </div>
 
         <div class="flex items-center space-x-3">
-          <button onclick="downloadAllZip()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:opacity-95 text-white font-semibold text-xs flex items-center space-x-2 shadow-lg shadow-emerald-600/25 transition">
-            <i data-lucide="archive" class="w-4 h-4"></i>
+          <button onclick="downloadAllZip()" class="btn-primary px-4 py-2 text-xs flex items-center space-x-2">
+            <i data-lucide="archive" class="w-4 h-4 text-white"></i>
             <span>Download All Clips (ZIP)</span>
           </button>
-          <button onclick="navigate('editor')" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-gray-200 font-medium text-xs flex items-center space-x-1.5 transition">
+          <button onclick="navigate('editor')" class="btn-secondary px-3.5 py-2 text-xs flex items-center space-x-1.5">
             <i data-lucide="sliders" class="w-4 h-4"></i>
             <span>Open Studio Editor</span>
           </button>
@@ -757,34 +940,34 @@
     <section id="view-editor" class="view-panel hidden space-y-6">
       <div class="flex items-center justify-between">
         <div>
-          <h2 class="text-2xl font-extrabold text-white">Clip Editor & Reframer</h2>
-          <p class="text-sm text-gray-400">Fine-tune start/end cuts, aspect ratio, speaker framing, and animated captions.</p>
+          <h2 class="text-2xl font-extrabold text-[#111111]">Clip Editor & Reframer</h2>
+          <p class="text-sm text-[#707070]">Fine-tune start/end cuts, aspect ratio, speaker framing, and animated captions.</p>
         </div>
-        <button onclick="saveAndRerenderCurrentClip()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs flex items-center space-x-2 shadow-md transition">
-          <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+        <button onclick="saveAndRerenderCurrentClip()" class="btn-primary px-4 py-2 text-xs flex items-center space-x-2">
+          <i data-lucide="refresh-cw" class="w-4 h-4 text-white"></i>
           <span>Save & Re-render Clip</span>
         </button>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <!-- Left: Video Player Preview (5 cols) -->
-        <div class="lg:col-span-5 studio-card p-4 space-y-4 flex flex-col items-center justify-center bg-[#0e1424]">
-          <div id="editor-video-wrapper" class="w-full max-w-[340px] aspect-vertical-9-16 bg-black rounded-xl overflow-hidden relative shadow-2xl border border-white/10">
+        <div class="lg:col-span-5 studio-card p-5 space-y-4 flex flex-col items-center justify-center bg-white border border-[#E7E7E7] rounded-2xl">
+          <div id="editor-video-wrapper" class="w-full max-w-[340px] aspect-vertical-9-16 bg-black rounded-xl overflow-hidden relative shadow-lg border border-[#E7E7E7]">
             <video id="editor-video-player" class="w-full h-full object-contain" controls preload="auto">
               Your browser does not support HTML5 video.
             </video>
           </div>
-          <div class="text-xs text-gray-400 text-center flex items-center space-x-2">
-            <i data-lucide="eye" class="w-3.5 h-3.5 text-indigo-400"></i>
+          <div class="text-xs text-[#707070] text-center flex items-center space-x-2">
+            <i data-lucide="eye" class="w-3.5 h-3.5 text-[#111111]"></i>
             <span>Preview with 9:16 vertical crop, hook banner & styled captions</span>
           </div>
         </div>
 
         <!-- Right: Editing Controls (7 cols) -->
-        <div class="lg:col-span-7 studio-card p-6 space-y-5 bg-[#11192e]">
+        <div class="lg:col-span-7 studio-card p-6 space-y-5 bg-white border border-[#E7E7E7] rounded-2xl">
           <!-- Active Clip Selector Tabs -->
           <div>
-            <label class="block text-xs font-semibold text-gray-300 uppercase mb-2">Select Clip to Edit</label>
+            <label class="block text-xs font-semibold text-[#111111] uppercase mb-2">Select Clip to Edit</label>
             <div id="editor-clip-selector" class="flex flex-wrap gap-2">
               <!-- Clip pills populated dynamically -->
             </div>
@@ -793,38 +976,38 @@
           <!-- Title & Hook Banner Inputs -->
           <div class="space-y-3">
             <div>
-              <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Clip Title</label>
-              <input type="text" id="edit-clip-title" class="w-full bg-[#0a0f1d] border border-white/10 rounded-lg px-3.5 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
+              <label class="block text-xs font-semibold text-[#111111] uppercase mb-1">Clip Title</label>
+              <input type="text" id="edit-clip-title" class="w-full bg-white border border-[#E7E7E7] rounded-xl px-3.5 py-2 text-sm text-[#111111] focus:outline-none focus:border-[#111111]">
             </div>
             <div>
-              <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Opening Hook Banner (First 3.5s)</label>
-              <input type="text" id="edit-clip-hook" class="w-full bg-[#0a0f1d] border border-white/10 rounded-lg px-3.5 py-2 text-sm text-amber-300 focus:outline-none focus:border-indigo-500">
+              <label class="block text-xs font-semibold text-[#111111] uppercase mb-1">Opening Hook Banner (First 3.5s)</label>
+              <input type="text" id="edit-clip-hook" class="w-full bg-white border border-[#E7E7E7] rounded-xl px-3.5 py-2 text-sm text-[#111111] font-medium focus:outline-none focus:border-[#111111]">
             </div>
           </div>
 
           <!-- Timeline Scrubber & Trim Sliders -->
-          <div class="space-y-3 pt-2 border-t border-white/5">
-            <div class="flex items-center justify-between text-xs font-semibold text-gray-300 uppercase">
+          <div class="space-y-3 pt-2 border-t border-[#E7E7E7]">
+            <div class="flex items-center justify-between text-xs font-semibold text-[#111111] uppercase">
               <span>Trim Timeline (Start / End)</span>
-              <span id="edit-clip-duration-badge" class="text-indigo-400">Duration: 45.0s</span>
+              <span id="edit-clip-duration-badge" class="text-[#111111] font-mono">Duration: 45.0s</span>
             </div>
             <div class="grid grid-cols-2 gap-4">
               <div>
-                <label class="block text-[11px] text-gray-400 mb-1">Start Time (seconds)</label>
-                <input type="number" step="0.1" id="edit-clip-start" class="w-full bg-[#0a0f1d] border border-white/10 rounded-lg px-3 py-1.5 text-sm text-white font-mono" onchange="onTrimTimeChange()">
+                <label class="block text-[11px] text-[#707070] mb-1">Start Time (seconds)</label>
+                <input type="number" step="0.1" id="edit-clip-start" class="w-full bg-white border border-[#E7E7E7] rounded-xl px-3 py-1.5 text-sm text-[#111111] font-mono" onchange="onTrimTimeChange()">
               </div>
               <div>
-                <label class="block text-[11px] text-gray-400 mb-1">End Time (seconds)</label>
-                <input type="number" step="0.1" id="edit-clip-end" class="w-full bg-[#0a0f1d] border border-white/10 rounded-lg px-3 py-1.5 text-sm text-white font-mono" onchange="onTrimTimeChange()">
+                <label class="block text-[11px] text-[#707070] mb-1">End Time (seconds)</label>
+                <input type="number" step="0.1" id="edit-clip-end" class="w-full bg-white border border-[#E7E7E7] rounded-xl px-3 py-1.5 text-sm text-[#111111] font-mono" onchange="onTrimTimeChange()">
               </div>
             </div>
           </div>
 
           <!-- Aspect Ratio & Reframing Strategy -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-white/5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-[#E7E7E7]">
             <div>
-              <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Aspect Ratio</label>
-              <select id="edit-clip-aspect" class="w-full bg-[#0a0f1d] border border-white/10 rounded-lg px-3 py-2 text-sm text-white">
+              <label class="block text-xs font-semibold text-[#111111] uppercase mb-1">Aspect Ratio</label>
+              <select id="edit-clip-aspect" class="w-full bg-white border border-[#E7E7E7] rounded-xl px-3 py-2 text-sm text-[#111111]">
                 <option value="9:16">Vertical 9:16 (Reels/Shorts/TikTok)</option>
                 <option value="1:1">Square 1:1 (Instagram Feed)</option>
                 <option value="16:9">Landscape 16:9</option>
@@ -832,8 +1015,8 @@
               </select>
             </div>
             <div>
-              <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Speaker Framing</label>
-              <select id="edit-clip-reframe" class="w-full bg-[#0a0f1d] border border-white/10 rounded-lg px-3 py-2 text-sm text-white">
+              <label class="block text-xs font-semibold text-[#111111] uppercase mb-1">Speaker Framing</label>
+              <select id="edit-clip-reframe" class="w-full bg-white border border-[#E7E7E7] rounded-xl px-3 py-2 text-sm text-[#111111]">
                 <option value="blur_background">Dual-Layer Blurred Background (Standard)</option>
                 <option value="speaker_tracking">Speaker Tracking (YuNet Face Centered)</option>
                 <option value="center_crop">Center Crop</option>
@@ -844,8 +1027,8 @@
           <!-- Captions Styling -->
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Caption Theme</label>
-              <select id="edit-clip-caption-style" class="w-full bg-[#0a0f1d] border border-white/10 rounded-lg px-3 py-2 text-sm text-white">
+              <label class="block text-xs font-semibold text-[#111111] uppercase mb-1">Caption Theme</label>
+              <select id="edit-clip-caption-style" class="w-full bg-white border border-[#E7E7E7] rounded-xl px-3 py-2 text-sm text-[#111111]">
                 <option value="bold_yellow">Bold Yellow with Black Border</option>
                 <option value="cyan_burst">Neon Cyan Burst</option>
                 <option value="modern_white">Clean Modern White</option>
@@ -853,22 +1036,22 @@
               </select>
             </div>
             <div>
-              <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Audio Processing</label>
+              <label class="block text-xs font-semibold text-[#111111] uppercase mb-1">Audio Processing</label>
               <div class="flex items-center space-x-2 pt-2">
-                <input type="checkbox" id="edit-clip-audio-norm" checked class="rounded border-white/20 text-indigo-600 focus:ring-0">
-                <label for="edit-clip-audio-norm" class="text-xs text-gray-300">Normalize Audio (EBU R128 Loudness)</label>
+                <input type="checkbox" id="edit-clip-audio-norm" checked class="rounded border-[#E7E7E7] text-[#111111] focus:ring-0">
+                <label for="edit-clip-audio-norm" class="text-xs text-[#707070]">Normalize Audio (EBU R128 Loudness)</label>
               </div>
             </div>
           </div>
 
           <!-- Action Buttons -->
           <div class="pt-4 flex items-center justify-between">
-            <button id="download-current-clip-btn" onclick="downloadCurrentEditingClip()" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-white font-medium text-xs flex items-center space-x-1.5 transition">
+            <button id="download-current-clip-btn" onclick="downloadCurrentEditingClip()" class="btn-secondary px-4 py-2 text-xs flex items-center space-x-1.5">
               <i data-lucide="download" class="w-4 h-4"></i>
               <span>Download MP4</span>
             </button>
-            <button onclick="saveAndRerenderCurrentClip()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-indigo-500 hover:opacity-95 text-white font-semibold text-xs flex items-center space-x-2 shadow-lg shadow-indigo-600/30 transition">
-              <i data-lucide="check" class="w-4 h-4"></i>
+            <button onclick="saveAndRerenderCurrentClip()" class="btn-primary px-5 py-2.5 text-xs flex items-center space-x-2">
+              <i data-lucide="check" class="w-4 h-4 text-white"></i>
               <span>Apply Changes & Re-render</span>
             </button>
           </div>
@@ -878,14 +1061,14 @@
 
     <!-- 6. EXPORT CENTER VIEW -->
     <section id="view-export" class="view-panel hidden space-y-6">
-      <div class="studio-card p-6 bg-gradient-to-r from-[#11182c] to-[#0c1221] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div class="studio-card p-6 bg-[#F8F8F8] border border-[#E7E7E7] rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <h2 class="text-2xl font-extrabold text-white">Export Center</h2>
-          <p class="text-sm text-gray-400 mt-1">Download individual high-definition MP4 clips or download all 10 clips bundled in a ZIP archive.</p>
+          <h2 class="text-2xl font-extrabold text-[#111111]">Export Center</h2>
+          <p class="text-sm text-[#707070] mt-1">Download individual high-definition MP4 clips or download all clips bundled in a ZIP archive.</p>
         </div>
-        <button onclick="downloadAllZip()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs flex items-center space-x-2 shadow-lg shadow-emerald-600/30 transition">
-          <i data-lucide="download-cloud" class="w-4 h-4"></i>
-          <span>Download All 10 Clips (.ZIP)</span>
+        <button onclick="downloadAllZip()" class="btn-primary px-5 py-2.5 text-xs font-semibold flex items-center space-x-2">
+          <i data-lucide="download-cloud" class="w-4 h-4 text-white"></i>
+          <span>Download All Clips (.ZIP)</span>
         </button>
       </div>
 
@@ -898,45 +1081,45 @@
     <!-- 7. SETTINGS VIEW -->
     <section id="view-settings" class="view-panel hidden space-y-6 max-w-3xl mx-auto">
       <div>
-        <h2 class="text-2xl font-extrabold text-white">Studio Settings & AI Providers</h2>
-        <p class="text-sm text-gray-400 mt-1">Configure your API credentials, active transcription models, and default export styling.</p>
+        <h2 class="text-2xl font-extrabold text-[#111111]">Studio Settings & AI Providers</h2>
+        <p class="text-sm text-[#707070] mt-1">Configure your API credentials, active transcription models, and default export styling.</p>
       </div>
 
-      <div class="studio-card p-6 space-y-6 bg-[#11192e]">
+      <div class="studio-card p-6 space-y-6 bg-white border border-[#E7E7E7] rounded-2xl">
         <!-- AI Provider Credentials -->
         <div class="space-y-4">
-          <h3 class="text-sm font-bold text-indigo-400 uppercase tracking-wider flex items-center space-x-2">
+          <h3 class="text-sm font-bold text-[#111111] uppercase tracking-wider flex items-center space-x-2">
             <i data-lucide="key" class="w-4 h-4"></i>
             <span>AI Provider API Keys</span>
           </h3>
 
           <div>
             <div class="flex justify-between items-center mb-1">
-              <label class="text-xs font-semibold text-gray-300">Google Gemini API Key</label>
-              <span id="gemini-status-tag" class="text-[10px] text-gray-500">Multimodal Context Understanding</span>
+              <label class="text-xs font-semibold text-[#111111]">Google Gemini API Key</label>
+              <span id="gemini-status-tag" class="text-[10px] text-[#707070]">Multimodal Context Understanding</span>
             </div>
-            <input type="password" id="setting-gemini-key" class="w-full bg-[#0a0f1d] border border-white/10 rounded-lg px-3.5 py-2 text-sm text-white font-mono" placeholder="AIzaSy...">
+            <input type="password" id="setting-gemini-key" class="w-full bg-white border border-[#E7E7E7] rounded-xl px-3.5 py-2 text-sm text-[#111111] font-mono focus:border-[#111111]" placeholder="AIzaSy...">
           </div>
 
           <div>
             <div class="flex justify-between items-center mb-1">
-              <label class="text-xs font-semibold text-gray-300">OpenAI API Key</label>
-              <span id="openai-status-tag" class="text-[10px] text-gray-500">Whisper & GPT-4o</span>
+              <label class="text-xs font-semibold text-[#111111]">OpenAI API Key</label>
+              <span id="openai-status-tag" class="text-[10px] text-[#707070]">Whisper & GPT-4o</span>
             </div>
-            <input type="password" id="setting-openai-key" class="w-full bg-[#0a0f1d] border border-white/10 rounded-lg px-3.5 py-2 text-sm text-white font-mono" placeholder="sk-...">
+            <input type="password" id="setting-openai-key" class="w-full bg-white border border-[#E7E7E7] rounded-xl px-3.5 py-2 text-sm text-[#111111] font-mono focus:border-[#111111]" placeholder="sk-...">
           </div>
 
           <div>
             <div class="flex justify-between items-center mb-1">
-              <label class="text-xs font-semibold text-gray-300">Groq API Key</label>
-              <span id="groq-status-tag" class="text-[10px] text-gray-500">Lightning-Fast Whisper-large-v3</span>
+              <label class="text-xs font-semibold text-[#111111]">Groq API Key</label>
+              <span id="groq-status-tag" class="text-[10px] text-[#707070]">Lightning-Fast Whisper-large-v3</span>
             </div>
-            <input type="password" id="setting-groq-key" class="w-full bg-[#0a0f1d] border border-white/10 rounded-lg px-3.5 py-2 text-sm text-white font-mono" placeholder="gsk_...">
+            <input type="password" id="setting-groq-key" class="w-full bg-white border border-[#E7E7E7] rounded-xl px-3.5 py-2 text-sm text-[#111111] font-mono focus:border-[#111111]" placeholder="gsk_...">
           </div>
 
           <div>
-            <label class="block text-xs font-semibold text-gray-300 mb-1">Active AI Provider</label>
-            <select id="setting-active-provider" class="w-full bg-[#0a0f1d] border border-white/10 rounded-lg px-3 py-2 text-sm text-white">
+            <label class="block text-xs font-semibold text-[#111111] mb-1">Active AI Provider</label>
+            <select id="setting-active-provider" class="w-full bg-white border border-[#E7E7E7] rounded-xl px-3 py-2 text-sm text-[#111111]">
               <option value="auto">Auto (Uses available API key, or local acoustic heuristic)</option>
               <option value="gemini">Google Gemini 2.0 Flash</option>
               <option value="openai">OpenAI (Whisper + GPT-4o)</option>
@@ -947,20 +1130,20 @@
         </div>
 
         <!-- Default Clip Settings -->
-        <div class="space-y-4 pt-4 border-t border-white/5">
-          <h3 class="text-sm font-bold text-indigo-400 uppercase tracking-wider flex items-center space-x-2">
+        <div class="space-y-4 pt-4 border-t border-[#E7E7E7]">
+          <h3 class="text-sm font-bold text-[#111111] uppercase tracking-wider flex items-center space-x-2">
             <i data-lucide="sliders" class="w-4 h-4"></i>
             <span>Clip Selection & Rendering Defaults</span>
           </h3>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label class="block text-xs font-semibold text-gray-300 mb-1">Default Number of Clips</label>
-              <input type="number" id="setting-num-clips" class="w-full bg-[#0a0f1d] border border-white/10 rounded-lg px-3 py-2 text-sm text-white" value="10">
+              <label class="block text-xs font-semibold text-[#111111] mb-1">Default Number of Clips</label>
+              <input type="number" id="setting-num-clips" class="w-full bg-white border border-[#E7E7E7] rounded-xl px-3 py-2 text-sm text-[#111111]" value="10">
             </div>
             <div>
-              <label class="block text-xs font-semibold text-gray-300 mb-1">Default Aspect Ratio</label>
-              <select id="setting-aspect-ratio" class="w-full bg-[#0a0f1d] border border-white/10 rounded-lg px-3 py-2 text-sm text-white">
+              <label class="block text-xs font-semibold text-[#111111] mb-1">Default Aspect Ratio</label>
+              <select id="setting-aspect-ratio" class="w-full bg-white border border-[#E7E7E7] rounded-xl px-3 py-2 text-sm text-[#111111]">
                 <option value="9:16">Vertical 9:16 (Shorts/Reels)</option>
                 <option value="1:1">Square 1:1</option>
                 <option value="16:9">Landscape 16:9</option>
@@ -971,29 +1154,29 @@
 
           <div class="grid grid-cols-2 gap-4">
             <div>
-              <label class="block text-xs font-semibold text-gray-300 mb-1">Min Duration (seconds)</label>
-              <input type="number" id="setting-min-dur" class="w-full bg-[#0a0f1d] border border-white/10 rounded-lg px-3 py-2 text-sm text-white" value="20">
+              <label class="block text-xs font-semibold text-[#111111] mb-1">Min Duration (seconds)</label>
+              <input type="number" id="setting-min-dur" class="w-full bg-white border border-[#E7E7E7] rounded-xl px-3 py-2 text-sm text-[#111111]" value="20">
             </div>
             <div>
-              <label class="block text-xs font-semibold text-gray-300 mb-1">Max Duration (seconds)</label>
-              <input type="number" id="setting-max-dur" class="w-full bg-[#0a0f1d] border border-white/10 rounded-lg px-3 py-2 text-sm text-white" value="90">
+              <label class="block text-xs font-semibold text-[#111111] mb-1">Max Duration (seconds)</label>
+              <input type="number" id="setting-max-dur" class="w-full bg-white border border-[#E7E7E7] rounded-xl px-3 py-2 text-sm text-[#111111]" value="90">
             </div>
           </div>
 
           <div class="flex items-center justify-between pt-2">
             <div class="flex items-center space-x-2">
-              <input type="checkbox" id="setting-hook-banner" checked class="rounded border-white/20 text-indigo-600 focus:ring-0">
-              <label for="setting-hook-banner" class="text-xs text-gray-300">Add opening hook banner overlay (first 3.5s)</label>
+              <input type="checkbox" id="setting-hook-banner" checked class="rounded border-[#E7E7E7] text-[#111111] focus:ring-0">
+              <label for="setting-hook-banner" class="text-xs text-[#707070]">Add opening hook banner overlay (first 3.5s)</label>
             </div>
             <div class="flex items-center space-x-2">
-              <input type="checkbox" id="setting-audio-norm" checked class="rounded border-white/20 text-indigo-600 focus:ring-0">
-              <label for="setting-audio-norm" class="text-xs text-gray-300">EBU R128 Audio Normalization</label>
+              <input type="checkbox" id="setting-audio-norm" checked class="rounded border-[#E7E7E7] text-[#111111] focus:ring-0">
+              <label for="setting-audio-norm" class="text-xs text-[#707070]">EBU R128 Audio Normalization</label>
             </div>
           </div>
         </div>
 
-        <button onclick="saveStudioSettings()" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs shadow-md transition flex items-center justify-center space-x-2">
-          <i data-lucide="save" class="w-4 h-4"></i>
+        <button onclick="saveStudioSettings()" class="w-full py-3 rounded-xl btn-primary text-xs font-semibold flex items-center justify-center space-x-2">
+          <i data-lucide="save" class="w-4 h-4 text-white"></i>
           <span>Save Studio Settings</span>
         </button>
       </div>
@@ -1002,10 +1185,29 @@
   </main>
 
   <!-- NOTIFICATION TOAST -->
-  <div id="toast" class="fixed bottom-6 right-6 z-50 bg-[#162035] border border-white/10 text-white text-xs px-4 py-3 rounded-xl shadow-2xl flex items-center space-x-2 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
-    <i id="toast-icon" data-lucide="info" class="w-4 h-4 text-indigo-400"></i>
+  <div id="toast" class="fixed bottom-6 right-6 z-50 bg-[#111111] border border-[#262626] text-white text-xs px-4 py-3 rounded-2xl shadow-2xl flex items-center space-x-2 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
+    <i id="toast-icon" data-lucide="info" class="w-4 h-4 text-white"></i>
     <span id="toast-message">Notification message</span>
   </div>
+
+  <!-- HELPER NAVIGATION JAVASCRIPT -->
+  <script>
+    function scrollToStudio() {
+      const el = document.getElementById('workflow-strip');
+      if (el) el.scrollIntoView({ behavior: 'smooth' });
+    }
+    function scrollToTopOrDashboard() {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    function advanceScrollToBeat(beatNumber) {
+      const container = document.getElementById('clipverse-hero-experience');
+      if (!container) return;
+      const totalH = container.offsetHeight - window.innerHeight;
+      const targets = { 1: 0, 2: 0.35, 3: 0.65, 4: 0.95 };
+      const targetPct = targets[beatNumber] || 0;
+      window.scrollTo({ top: targetPct * totalH, behavior: 'smooth' });
+    }
+  </script>
 
   <!-- STUDIO CLIENT JAVASCRIPT -->
   <script src="/static/js/app.js"></script>
