@@ -12,6 +12,7 @@ document.addEventListener("DOMContentLoaded", () => {
   loadSettings();
   initSmoothScroll();
   initScrollVideoEngine();
+  initShowcaseMotion();
   lucide.createIcons();
 
   // Check if URL has hash route
@@ -1741,6 +1742,24 @@ function initSmoothScroll() {
   } catch (err) {
     console.warn("Smooth scroll initialization notice:", err);
   }
+}
+
+function initShowcaseMotion() {
+  const card = document.getElementById("workflow-showcase-card");
+  if (!card) return;
+
+  card.addEventListener("mousemove", (e) => {
+    const rect = card.getBoundingClientRect();
+    const x = e.clientX - rect.left - rect.width / 2;
+    const y = e.clientY - rect.top - rect.height / 2;
+    const rotateX = (-y / rect.height) * 6;
+    const rotateY = (x / rect.width) * 6;
+    card.style.transform = `perspective(1000px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg) scale(1.008)`;
+  });
+
+  card.addEventListener("mouseleave", () => {
+    card.style.transform = "perspective(1000px) rotateX(0deg) rotateY(0deg) scale(1)";
+  });
 }
 
 function initScrollVideoEngine() {

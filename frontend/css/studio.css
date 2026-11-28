@@ -256,3 +256,40 @@ input[type=range] {
 .bg-radial-vignette {
   background: radial-gradient(circle at center, transparent 40%, rgba(255, 255, 255, 0.5) 85%, #FFFFFF 100%);
 }
+
+/* Showcase Image in Motion */
+@keyframes showcase-float {
+  0% {
+    transform: translateY(0px) scale(1);
+  }
+  50% {
+    transform: translateY(-8px) scale(1.008);
+  }
+  100% {
+    transform: translateY(0px) scale(1);
+  }
+}
+
+@keyframes glow-orbit {
+  0% {
+    opacity: 0.4;
+    transform: translate(-50%, -50%) scale(0.9);
+  }
+  50% {
+    opacity: 0.85;
+    transform: translate(-50%, -50%) scale(1.15);
+  }
+  100% {
+    opacity: 0.4;
+    transform: translate(-50%, -50%) scale(0.9);
+  }
+}
+
+.showcase-in-motion {
+  animation: showcase-float 6s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  will-change: transform;
+}
+
+.ai-pulse-glow {
+  animation: glow-orbit 3s ease-in-out infinite;
+}

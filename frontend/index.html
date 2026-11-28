@@ -345,25 +345,85 @@
         </div>
       </div>
 
-      <!-- Recent Projects Section -->
+      <!-- ARCHITECTURAL SHOWCASE IN MOTION (Replaces Recent Projects) -->
       <div class="space-y-4">
         <div class="flex items-center justify-between">
-          <h2 class="text-lg font-bold text-[#111111] flex items-center space-x-2">
-            <i data-lucide="clock" class="w-4 h-4 text-[#707070]"></i>
-            <span>Recent Studio Projects</span>
-          </h2>
-          <button onclick="loadDashboardProjects()" class="text-xs text-[#111111] hover:text-[#707070] font-semibold flex items-center space-x-1">
-            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-            <span>Refresh</span>
+          <div class="flex items-center space-x-2">
+            <span class="studio-badge">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-500"></i>
+              <span>Live Architecture</span>
+            </span>
+            <h2 class="text-lg font-bold text-[#111111] flex items-center space-x-2">
+              <span>The Transformation Engine</span>
+            </h2>
+          </div>
+          <button onclick="navigate('upload')" class="text-xs font-semibold text-[#111111] hover:text-[#707070] flex items-center space-x-1.5 transition">
+            <span>Try With Your Video</span>
+            <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
           </button>
         </div>
 
-        <div id="projects-list-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          <!-- Populated dynamically via JS -->
-          <div class="studio-card p-8 text-center text-[#707070] col-span-full bg-white border border-[#E7E7E7] rounded-2xl">
-            <i data-lucide="inbox" class="w-10 h-10 mx-auto mb-2 text-[#C8C8C8]"></i>
-            <p>No projects yet. Paste any video or live stream link to start auto-clipping!</p>
+        <!-- Showcase Card in Motion -->
+        <div 
+          id="workflow-showcase-card" 
+          class="studio-card p-4 sm:p-7 bg-[#FFFFFF] border border-[#E7E7E7] rounded-3xl shadow-sm transition-all duration-300 relative overflow-hidden group select-none"
+        >
+          <!-- Background Ambient Glow -->
+          <div class="absolute -top-24 -left-24 w-72 h-72 bg-blue-500/5 rounded-full blur-3xl pointer-events-none"></div>
+          <div class="absolute -bottom-24 -right-24 w-72 h-72 bg-amber-500/5 rounded-full blur-3xl pointer-events-none"></div>
+
+          <!-- Main Image Container with Motion -->
+          <div class="relative w-full aspect-[16/9] rounded-2xl overflow-hidden bg-[#F8F8F8] border border-[#E7E7E7] shadow-inner flex items-center justify-center">
+            
+            <!-- The Reference Image in Motion -->
+            <img 
+              id="showcase-motion-img" 
+              src="/static/assets/workflow_showcase.webp" 
+              alt="Long-form video to 9:16 vertical short AI transformation" 
+              class="w-full h-full object-cover rounded-2xl showcase-in-motion transition-transform duration-700 group-hover:scale-[1.02]"
+            />
+
+            <!-- Radial Vignette Overlay to blend seamlessly with theme -->
+            <div class="absolute inset-0 pointer-events-none bg-gradient-to-t from-black/35 via-transparent to-black/10"></div>
+
+            <!-- Pulsing Glow Ring around the Center AI Chip in the picture -->
+            <div class="absolute top-[42%] left-[54%] -translate-x-1/2 -translate-y-1/2 w-20 h-20 rounded-full bg-cyan-400/25 blur-xl pointer-events-none ai-pulse-glow"></div>
+
+            <!-- Floating Motion Badge 1: Laptop Source -->
+            <div class="absolute top-4 left-4 sm:top-6 sm:left-6 bg-black/75 backdrop-blur-md text-white text-[10px] sm:text-xs px-3 py-1.5 rounded-full border border-white/20 flex items-center space-x-2 shadow-xl pointer-events-none transition-transform duration-500 group-hover:-translate-y-1">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+              <span class="font-medium">1. Source Video (12:34)</span>
+            </div>
+
+            <!-- Floating Motion Badge 2: AI Neural Core -->
+            <div class="absolute top-4 left-1/2 -translate-x-1/2 sm:top-6 bg-[#111111]/85 backdrop-blur-md text-white text-[10px] sm:text-xs px-3.5 py-1.5 rounded-full border border-white/20 flex items-center space-x-2 shadow-2xl pointer-events-none transition-transform duration-500 group-hover:scale-105">
+              <i data-lucide="cpu" class="w-3.5 h-3.5 text-cyan-400 animate-pulse"></i>
+              <span class="font-semibold">2. Multi-Signal AI Analysis</span>
+            </div>
+
+            <!-- Floating Motion Badge 3: Smartphone 9:16 Output -->
+            <div class="absolute bottom-4 right-4 sm:bottom-6 sm:right-6 bg-black/80 backdrop-blur-md text-white text-[10px] sm:text-xs px-3 py-1.5 rounded-full border border-white/20 flex items-center space-x-2 shadow-xl pointer-events-none transition-transform duration-500 group-hover:translate-y-1">
+              <i data-lucide="smartphone" class="w-3.5 h-3.5 text-amber-400"></i>
+              <span class="font-semibold">3. 9:16 Viral Short</span>
+            </div>
+
           </div>
+
+          <!-- Bottom Descriptor Bar -->
+          <div class="mt-4 pt-4 border-t border-[#E7E7E7] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-[#707070]">
+            <div class="flex items-center space-x-2">
+              <i data-lucide="zap" class="w-4 h-4 text-[#111111]"></i>
+              <span class="font-semibold text-[#111111]">End-to-End Pipeline:</span>
+              <span>Long-Form Landscape Footage → Multimodal Analysis → 3 Best Moments → Instant 9:16 Vertical Shorts</span>
+            </div>
+            <button onclick="navigate('upload')" class="btn-primary text-xs px-4 py-2 flex items-center space-x-1.5 shadow-sm">
+              <i data-lucide="scissors" class="w-3.5 h-3.5 text-white"></i>
+              <span>Cut Your Clip Now</span>
+            </button>
+          </div>
+
+          <!-- Hidden container to safely satisfy any JS references -->
+          <div id="projects-list-container" class="hidden"></div>
         </div>
       </div>
     </section>
