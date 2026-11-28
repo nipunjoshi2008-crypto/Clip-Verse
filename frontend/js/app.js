@@ -1707,7 +1707,7 @@ function escapeHtml(str) {
 
 // ============================================================================
 // CLIPVERSE: ULTRA-SMOOTH LENIS SCROLL & 60FPS/120FPS CANVAS FRAME SCRUBBER
-// Apple-Grade Hardware-Accelerated Animation Pipeline
+// Hardware-Accelerated Animation Pipeline
 // ============================================================================
 
 let lenisInstance = null;
@@ -1754,7 +1754,7 @@ function initScrollVideoEngine() {
   if (!container) return;
 
   const ctx = canvas ? canvas.getContext("2d", { alpha: false, desynchronized: true }) : null;
-  const TOTAL_FRAMES = 192;
+  const TOTAL_FRAMES = 178;
   const frameImages = new Array(TOTAL_FRAMES);
   const frameLoaded = new Array(TOTAL_FRAMES).fill(false);
 
