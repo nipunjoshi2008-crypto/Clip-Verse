@@ -1,0 +1,12 @@
+storage/
+tests/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.git/
+.github/
+.gemini/
+*.log
+.env
+.pytest_cache/

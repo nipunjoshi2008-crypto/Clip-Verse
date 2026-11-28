@@ -1,0 +1,98 @@
+/* AutoClip Studio Custom Dark Theme Styling */
+:root {
+  --bg-main: #090d16;
+  --bg-card: #111827;
+  --bg-elevated: #1e293b;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-highlight: rgba(99, 102, 241, 0.4);
+  --accent-primary: #6366f1;
+  --accent-cyan: #06b6d4;
+  --accent-gold: #f59e0b;
+  --accent-emerald: #10b981;
+}
+
+body {
+  background-color: var(--bg-main);
+  color: #f3f4f6;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #0b0f19;
+}
+::-webkit-scrollbar-thumb {
+  background: #2d3748;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #4a5568;
+}
+
+/* Glassmorphism Card */
+.studio-card {
+  background: rgba(17, 24, 39, 0.85);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  transition: all 0.2s ease-in-out;
+}
+.studio-card:hover {
+  border-color: rgba(255, 255, 255, 0.15);
+}
+
+.studio-card-glow {
+  background: rgba(17, 24, 39, 0.9);
+  border: 1px solid var(--border-highlight);
+  box-shadow: 0 0 25px rgba(99, 102, 241, 0.15);
+}
+
+/* Glow Badges */
+.badge-score-high {
+  background: rgba(16, 185, 129, 0.15);
+  border: 1px solid rgba(16, 185, 129, 0.4);
+  color: #34d399;
+}
+.badge-score-mid {
+  background: rgba(245, 158, 11, 0.15);
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  color: #fbbf24;
+}
+
+/* Terminal Log View */
+.log-terminal {
+  background: #050811;
+  border: 1px solid #1f293d;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.82rem;
+  color: #a5b4fc;
+}
+
+/* Video Container Aspect Ratio Helpers */
+.aspect-vertical-9-16 {
+  aspect-ratio: 9 / 16;
+}
+.aspect-square-1-1 {
+  aspect-ratio: 1 / 1;
+}
+.aspect-landscape-16-9 {
+  aspect-ratio: 16 / 9;
+}
+
+/* Range Slider Styling */
+input[type=range] {
+  accent-color: #6366f1;
+}
+
+/* Pulse animation for active stage */
+@keyframes stage-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.7; transform: scale(1.05); }
+}
+.stage-active-pulse {
+  animation: stage-pulse 2s infinite ease-in-out;
+}

@@ -1,0 +1,42 @@
+# Storage & Media Assets
+storage/
+*.mp4
+*.m4a
+*.wav
+*.mp3
+*.webm
+*.opus
+*.ass
+*.db
+*.sqlite3
+
+# Python Bytecode & Environments
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+.venv/
+
+# Environment Variables & Keys
+.env
+.env.local
+.env.*
+
+# Logs & Temporary files
+*.log
+logs/
+tmp/
+temp/
+.pytest_cache/
+tests/__pycache__/
+
+# Antigravity agent metadata
+.gemini/
+
+# Operating System Files
+.DS_Store
+Thumbs.db
