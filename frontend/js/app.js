@@ -1748,28 +1748,28 @@ function initSmoothScroll() {
   if (typeof Lenis === "undefined") return;
   try {
     lenisInstance = new Lenis({
-      duration: 1.15,
+      duration: 1.2,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       orientation: 'vertical',
       gestureOrientation: 'vertical',
       smoothWheel: true,
-      wheelMultiplier: 0.95,
-      touchMultiplier: 1.4,
+      wheelMultiplier: 1.05,
+      touchMultiplier: 1.6,
       infinite: false
     });
-
-    function raf(time) {
-      if (lenisInstance) lenisInstance.raf(time);
-      requestAnimationFrame(raf);
-    }
-    requestAnimationFrame(raf);
 
     if (typeof gsap !== "undefined" && typeof ScrollTrigger !== "undefined") {
       lenisInstance.on("scroll", ScrollTrigger.update);
       gsap.ticker.add((time) => {
-        if (lenisInstance) lenisInstance.raf(time * 1000);
+        lenisInstance.raf(time * 1000);
       });
       gsap.ticker.lagSmoothing(0);
+    } else {
+      function raf(time) {
+        if (lenisInstance) lenisInstance.raf(time);
+        requestAnimationFrame(raf);
+      }
+      requestAnimationFrame(raf);
     }
   } catch (err) {
     console.warn("Smooth scroll initialization notice:", err);
@@ -1875,7 +1875,7 @@ function initScrollVideoEngine() {
       return;
     }
 
-    const concurrency = 6;
+    const concurrency = 16;
     let idx = 0;
 
     function next() {
@@ -1911,10 +1911,10 @@ function initScrollVideoEngine() {
 
   // High-Frequency RAF Loop with Linear Interpolation (Lerp) for Silky Smooth 60fps/120fps Scrubbing
   function frameScrubLoop() {
-    // Smooth deceleration towards target progress
+    // Instant, fluid response towards target progress with Apple-grade momentum
     const diff = targetProgress - smoothProgress;
-    if (Math.abs(diff) > 0.0001) {
-      smoothProgress += diff * 0.16;
+    if (Math.abs(diff) > 0.00005) {
+      smoothProgress += diff * 0.25;
     } else {
       smoothProgress = targetProgress;
     }
@@ -1935,10 +1935,7 @@ function initScrollVideoEngine() {
       }
     }
 
-    // Update UI progress indicators
-    const pct = Math.round(smoothProgress * 100);
-    if (scrubBar) scrubBar.style.width = `${pct}%`;
-    if (scrubPct) scrubPct.innerText = `${pct}%`;
+    // Scroll Hint Indicator
     if (hint) {
       hint.style.opacity = smoothProgress > 0.06 ? "0" : "1";
     }
@@ -1958,7 +1955,7 @@ function initScrollVideoEngine() {
       trigger: container,
       start: "top top",
       end: "bottom bottom",
-      scrub: 0.4, // Fluid deceleration
+      scrub: 0.1, // Near-instant 1:1 synchronization with Lenis momentum
       onUpdate: (self) => {
         targetProgress = Math.min(Math.max(self.progress, 0), 1);
       }
@@ -1973,6 +1970,13 @@ function initScrollVideoEngine() {
       targetProgress = Math.min(Math.max(currentScroll / totalScroll, 0), 1);
     }, { passive: true });
   }
+
+  // Refresh ScrollTrigger and viewport metrics on resize/orientation change
+  window.addEventListener("resize", () => {
+    if (typeof ScrollTrigger !== "undefined") {
+      ScrollTrigger.refresh();
+    }
+  }, { passive: true });
 
   function updateStoryBeats(p) {
     const b1 = document.getElementById("story-beat-1");
