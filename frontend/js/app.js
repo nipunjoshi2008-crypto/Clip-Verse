@@ -15,10 +15,13 @@ document.addEventListener("DOMContentLoaded", () => {
   initShowcaseMotion();
   lucide.createIcons();
 
-  // Check if URL has hash route
+  // Check if URL has hash route or page context
+  const isStudioPage = !!document.getElementById("is-studio-page") || window.location.pathname.includes("studio");
   const hash = window.location.hash.replace("#", "");
   if (hash && ["dashboard", "upload", "processing", "results", "editor", "export", "settings"].includes(hash)) {
     navigate(hash);
+  } else if (isStudioPage) {
+    navigate("upload");
   } else {
     navigate("dashboard");
   }
@@ -26,6 +29,18 @@ document.addEventListener("DOMContentLoaded", () => {
 
 // View Navigation & Router
 function navigate(viewName) {
+  const targetView = document.getElementById(`view-${viewName}`);
+  
+  // If target view is not on current page, redirect seamlessly
+  if (!targetView) {
+    if (viewName === "dashboard") {
+      window.location.href = "/";
+    } else {
+      window.location.href = `/studio#${viewName}`;
+    }
+    return;
+  }
+
   window.location.hash = viewName;
   document.querySelectorAll(".view-panel").forEach(p => p.classList.add("hidden"));
   document.querySelectorAll(".nav-btn").forEach(b => {
@@ -33,8 +48,7 @@ function navigate(viewName) {
     b.classList.add("text-[#707070]");
   });
 
-  const targetView = document.getElementById(`view-${viewName}`);
-  if (targetView) targetView.classList.remove("hidden");
+  targetView.classList.remove("hidden");
 
   const targetNav = document.getElementById(`nav-${viewName}`);
   if (targetNav) {
@@ -81,16 +95,23 @@ function showToast(message, type = "info") {
 
 // 1. DASHBOARD & STATS
 async function loadStats() {
+  const elProjects = document.getElementById("stat-total-projects");
+  if (!elProjects) return;
   try {
     const res = await fetch("/api/stats");
     if (!res.ok) return;
     const data = await res.json();
-    document.getElementById("stat-total-projects").innerText = data.total_projects || 0;
-    document.getElementById("stat-total-clips").innerText = data.total_clips || 0;
-    document.getElementById("stat-active-jobs").innerText = data.active_jobs || 0;
+    elProjects.innerText = data.total_projects || 0;
+    const elClips = document.getElementById("stat-total-clips");
+    if (elClips) elClips.innerText = data.total_clips || 0;
+    const elJobs = document.getElementById("stat-active-jobs");
+    if (elJobs) elJobs.innerText = data.active_jobs || 0;
     
-    const mb = (data.total_storage_bytes / (1024 * 1024)).toFixed(1);
-    document.getElementById("stat-total-storage").innerText = `${mb} MB`;
+    const elStorage = document.getElementById("stat-total-storage");
+    if (elStorage) {
+      const mb = (data.total_storage_bytes / (1024 * 1024)).toFixed(1);
+      elStorage.innerText = `${mb} MB`;
+    }
   } catch (e) {
     console.error("Failed to load stats", e);
   }
@@ -1634,23 +1655,34 @@ function downloadAllZip() {
 
 // 6. SETTINGS
 async function loadSettings() {
+  const providerEl = document.getElementById("setting-active-provider");
+  if (!providerEl) return;
   try {
     const res = await fetch("/api/settings");
     if (!res.ok) return;
     const s = await res.json();
 
-    if (s.gemini_api_key) document.getElementById("setting-gemini-key").placeholder = s.gemini_api_key;
-    if (s.openai_api_key) document.getElementById("setting-openai-key").placeholder = s.openai_api_key;
-    if (s.groq_api_key) document.getElementById("setting-groq-key").placeholder = s.groq_api_key;
+    const geminiEl = document.getElementById("setting-gemini-key");
+    if (geminiEl && s.gemini_api_key) geminiEl.placeholder = s.gemini_api_key;
+    const openaiEl = document.getElementById("setting-openai-key");
+    if (openaiEl && s.openai_api_key) openaiEl.placeholder = s.openai_api_key;
+    const groqEl = document.getElementById("setting-groq-key");
+    if (groqEl && s.groq_api_key) groqEl.placeholder = s.groq_api_key;
 
-    if (s.preferred_provider) document.getElementById("setting-active-provider").value = s.preferred_provider;
-    if (s.default_num_clips) document.getElementById("setting-num-clips").value = s.default_num_clips;
-    if (s.default_aspect_ratio) document.getElementById("setting-aspect-ratio").value = s.default_aspect_ratio;
-    if (s.min_clip_duration) document.getElementById("setting-min-dur").value = s.min_clip_duration;
-    if (s.max_clip_duration) document.getElementById("setting-max-dur").value = s.max_clip_duration;
+    if (s.preferred_provider) providerEl.value = s.preferred_provider;
+    const numClipsEl = document.getElementById("setting-num-clips");
+    if (numClipsEl && s.default_num_clips) numClipsEl.value = s.default_num_clips;
+    const aspectEl = document.getElementById("setting-aspect-ratio");
+    if (aspectEl && s.default_aspect_ratio) aspectEl.value = s.default_aspect_ratio;
+    const minDurEl = document.getElementById("setting-min-dur");
+    if (minDurEl && s.min_clip_duration) minDurEl.value = s.min_clip_duration;
+    const maxDurEl = document.getElementById("setting-max-dur");
+    if (maxDurEl && s.max_clip_duration) maxDurEl.value = s.max_clip_duration;
 
-    if (typeof s.add_hook_banner === "boolean") document.getElementById("setting-hook-banner").checked = s.add_hook_banner;
-    if (typeof s.audio_normalization === "boolean") document.getElementById("setting-audio-norm").checked = s.audio_normalization;
+    const bannerEl = document.getElementById("setting-hook-banner");
+    if (bannerEl && typeof s.add_hook_banner === "boolean") bannerEl.checked = s.add_hook_banner;
+    const normEl = document.getElementById("setting-audio-norm");
+    if (normEl && typeof s.audio_normalization === "boolean") normEl.checked = s.audio_normalization;
   } catch (e) {
     console.error("Failed to load settings", e);
   }

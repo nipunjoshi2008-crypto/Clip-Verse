@@ -25,6 +25,14 @@
       "dest": "frontend/js/$1"
     },
     {
+      "src": "/studio",
+      "dest": "frontend/studio.html"
+    },
+    {
+      "src": "/studio.html",
+      "dest": "frontend/studio.html"
+    },
+    {
       "src": "/favicon.ico",
       "dest": "frontend/index.html"
     },

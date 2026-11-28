@@ -48,6 +48,17 @@ async def root_index():
         return FileResponse(index_file)
     return {"message": "AI Auto-Clipping Studio Backend API is running."}
 
+@app.get("/studio")
+@app.get("/studio.html")
+async def studio_page():
+    studio_file = FRONTEND_DIR / "studio.html"
+    if studio_file.exists():
+        return FileResponse(studio_file)
+    index_file = FRONTEND_DIR / "index.html"
+    if index_file.exists():
+        return FileResponse(index_file)
+    return {"message": "Studio page not found"}
+
 @app.on_event("startup")
 def on_startup():
     init_db()
