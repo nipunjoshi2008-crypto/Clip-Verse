@@ -1,4 +1,5 @@
 import os
+import shutil
 import logging
 from pathlib import Path
 from typing import Dict, Any, Optional, Callable, List
@@ -8,6 +9,18 @@ from yt_dlp.utils import download_range_func
 from backend.config import UPLOAD_DIR
 
 logger = logging.getLogger("url_downloader")
+
+# Check Node runtime for YouTube JavaScript n-token / signature challenge solving
+NODE_PATH = shutil.which("node")
+
+# Check for custom cookie files if provided by the user
+COOKIE_PATHS = [
+    Path("cookies.txt"),
+    Path("storage/cookies.txt"),
+    Path("youtube_cookies.txt"),
+    Path("storage/youtube_cookies.txt")
+]
+FOUND_COOKIE = next((p for p in COOKIE_PATHS if p.exists() and p.stat().st_size > 0), None)
 
 # In-memory and disk metadata cache for instant 0ms responses
 _METADATA_CACHE: Dict[str, Dict[str, Any]] = {}
@@ -33,8 +46,8 @@ def _save_cache():
     except Exception:
         pass
 
-# High performance options shared across downloads
-FAST_YDL_COMMON = {
+# High performance options shared across downloads with anti-bot challenge solving
+FAST_YDL_COMMON: Dict[str, Any] = {
     "quiet": True,
     "no_warnings": True,
     "concurrent_fragment_downloads": 8,
@@ -45,15 +58,24 @@ FAST_YDL_COMMON = {
     "fragment_retries": 10,
     "extractor_args": {
         "youtube": {
-            "player_client": ["web", "mweb", "android"]
+            "player_client": ["web", "mweb", "android_testsuite", "android"],
+            "player_skip": ["configs"]
         }
     }
 }
+
+if NODE_PATH:
+    FAST_YDL_COMMON["js_runtimes"] = {"node": {}}
+    FAST_YDL_COMMON["remote_components"] = ["ejs:github"]
+
+if FOUND_COOKIE:
+    FAST_YDL_COMMON["cookiefile"] = str(FOUND_COOKIE)
 
 def fetch_video_info(url: str) -> Dict[str, Any]:
     """
     Extract metadata (title, duration, thumbnail, uploader, is_live) from a YouTube or video URL
     without downloading the media stream. Cached for instant 0ms responses on repeat requests.
+    Includes automated fallback against YouTube bot detection challenges.
     """
     _load_cache()
     if url in _METADATA_CACHE:
@@ -65,43 +87,63 @@ def fetch_video_info(url: str) -> Dict[str, Any]:
         "extract_flat": False,
     }
 
-    with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-        try:
+    info = None
+    try:
+        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
             info = ydl.extract_info(url, download=False)
-            if not info:
-                raise ValueError("Could not extract info from URL")
-
-            # Handle playlists or single entries
-            if "entries" in info:
-                entries = list(info["entries"])
-                if entries:
-                    info = entries[0]
-                else:
-                    raise ValueError("Playlist is empty")
-
-            duration = float(info.get("duration", 0.0) or 0.0)
-            is_live = bool(info.get("is_live") or info.get("was_live") or info.get("live_status") == "is_live")
-
-            meta = {
-                "url": url,
-                "title": info.get("title", "Untitled Video"),
-                "uploader": info.get("uploader", info.get("channel", "Unknown Channel")),
-                "duration": duration,
-                "thumbnail": info.get("thumbnail", ""),
-                "description": info.get("description", "")[:250] if info.get("description") else "",
-                "is_live": is_live,
-                "view_count": info.get("view_count", 0),
-                "webpage_url": info.get("webpage_url", url),
-                "width": int(info.get("width", 1280) or 1280),
-                "height": int(info.get("height", 720) or 720),
-                "fps": float(info.get("fps", 30.0) or 30.0)
+    except Exception as primary_err:
+        err_msg = str(primary_err).lower()
+        if "bot" in err_msg or "sign in" in err_msg or "confirm you" in err_msg or "unavailable" in err_msg:
+            logger.warning(f"Primary extractor encountered YouTube challenge ({primary_err}), trying android_testsuite client fallback...")
+            fallback_opts = {
+                **ydl_opts,
+                "extractor_args": {
+                    "youtube": {
+                        "player_client": ["android_testsuite", "mweb"]
+                    }
+                }
             }
-            _METADATA_CACHE[url] = meta
-            _save_cache()
-            return meta
-        except Exception as e:
-            logger.error(f"Failed to fetch video info for {url}: {e}")
-            raise RuntimeError(f"Unable to load video link: {str(e)}")
+            try:
+                with yt_dlp.YoutubeDL(fallback_opts) as fb_ydl:
+                    info = fb_ydl.extract_info(url, download=False)
+            except Exception as fb_err:
+                logger.error(f"Fallback extraction also failed for {url}: {fb_err}")
+                raise RuntimeError(f"Unable to load video link: {str(fb_err)}")
+        else:
+            logger.error(f"Failed to fetch video info for {url}: {primary_err}")
+            raise RuntimeError(f"Unable to load video link: {str(primary_err)}")
+
+    if not info:
+        raise ValueError("Could not extract info from URL")
+
+    # Handle playlists or single entries
+    if "entries" in info:
+        entries = list(info["entries"])
+        if entries:
+            info = entries[0]
+        else:
+            raise ValueError("Playlist is empty")
+
+    duration = float(info.get("duration", 0.0) or 0.0)
+    is_live = bool(info.get("is_live") or info.get("was_live") or info.get("live_status") == "is_live")
+
+    meta = {
+        "url": url,
+        "title": info.get("title", "Untitled Video"),
+        "uploader": info.get("uploader", info.get("channel", "Unknown Channel")),
+        "duration": duration,
+        "thumbnail": info.get("thumbnail", ""),
+        "description": info.get("description", "")[:250] if info.get("description") else "",
+        "is_live": is_live,
+        "view_count": info.get("view_count", 0),
+        "webpage_url": info.get("webpage_url", url),
+        "width": int(info.get("width", 1280) or 1280),
+        "height": int(info.get("height", 720) or 720),
+        "fps": float(info.get("fps", 30.0) or 30.0)
+    }
+    _METADATA_CACHE[url] = meta
+    _save_cache()
+    return meta
 
 def download_audio_head_from_url(
     url: str, 
