@@ -10,6 +10,7 @@ document.addEventListener("DOMContentLoaded", () => {
   loadStats();
   loadDashboardProjects();
   loadSettings();
+  initSmoothScroll();
   initScrollVideoEngine();
   lucide.createIcons();
 
@@ -1705,55 +1706,200 @@ function escapeHtml(str) {
 
 
 // ============================================================================
-// CLIPVERSE: SCROLL-CONTROLLED CINEMATIC 3D BACKGROUND VIDEO ENGINE
-// Synchronizes video frame position directly with user scroll depth using GSAP & RAF
+// CLIPVERSE: ULTRA-SMOOTH LENIS SCROLL & 60FPS/120FPS CANVAS FRAME SCRUBBER
+// Apple-Grade Hardware-Accelerated Animation Pipeline
 // ============================================================================
+
+let lenisInstance = null;
+function initSmoothScroll() {
+  if (typeof Lenis === "undefined") return;
+  try {
+    lenisInstance = new Lenis({
+      duration: 1.15,
+      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      orientation: 'vertical',
+      gestureOrientation: 'vertical',
+      smoothWheel: true,
+      wheelMultiplier: 0.95,
+      touchMultiplier: 1.4,
+      infinite: false
+    });
+
+    function raf(time) {
+      if (lenisInstance) lenisInstance.raf(time);
+      requestAnimationFrame(raf);
+    }
+    requestAnimationFrame(raf);
+
+    if (typeof gsap !== "undefined" && typeof ScrollTrigger !== "undefined") {
+      lenisInstance.on("scroll", ScrollTrigger.update);
+      gsap.ticker.add((time) => {
+        if (lenisInstance) lenisInstance.raf(time * 1000);
+      });
+      gsap.ticker.lagSmoothing(0);
+    }
+  } catch (err) {
+    console.warn("Smooth scroll initialization notice:", err);
+  }
+}
+
 function initScrollVideoEngine() {
   const container = document.getElementById("clipverse-hero-experience");
+  const canvas = document.getElementById("clipverse-canvas");
   const video = document.getElementById("clipverse-bg-video");
   const scrubBar = document.getElementById("clipverse-scrub-bar");
   const scrubPct = document.getElementById("clipverse-scrub-pct");
   const hint = document.getElementById("scroll-down-hint");
 
-  if (!container || !video) return;
+  if (!container) return;
 
-  // Strict Initial Behavior:
-  // 1. Paused initially at frame 0.0
-  // 2. Muted, playsinline, loop disabled, autoplay disabled
-  video.pause();
-  video.muted = true;
-  video.loop = false;
-  video.autoplay = false;
-  video.currentTime = 0;
+  const ctx = canvas ? canvas.getContext("2d", { alpha: false, desynchronized: true }) : null;
+  const TOTAL_FRAMES = 192;
+  const frameImages = new Array(TOTAL_FRAMES);
+  const frameLoaded = new Array(TOTAL_FRAMES).fill(false);
 
-  let targetTime = 0;
+  let targetProgress = 0;
+  let smoothProgress = 0;
+  let lastDrawnFrame = -1;
   let rafId = null;
 
-  // Ensure metadata loaded before scrubbing
-  const onMetaLoaded = () => {
-    video.pause();
-    video.currentTime = 0;
-  };
-  if (video.readyState >= 1) {
-    onMetaLoaded();
-  } else {
-    video.addEventListener("loadedmetadata", onMetaLoaded, { once: true });
+  function getFramePath(i) {
+    const num = String(i + 1).padStart(3, "0");
+    return `/static/assets/frames/frame_${num}.webp`;
   }
 
-  // High-performance requestAnimationFrame loop with decoder-safe seek throttling
-  function renderLoop() {
-    if (video.duration && !video.seeking) {
-      const diff = targetTime - video.currentTime;
-      if (Math.abs(diff) > 0.02) {
-        // Step directly towards target time
-        video.currentTime = targetTime;
+  // Draw a frame to canvas with high-performance aspect fit
+  function renderFrameToCanvas(img) {
+    if (!ctx || !img) return;
+    ctx.drawImage(img, 0, 0, 1280, 720);
+  }
+
+  // Find the closest loaded frame to prevent any blank frames during fast scrubbing
+  function findClosestLoadedFrame(targetIdx) {
+    if (frameLoaded[targetIdx]) return frameImages[targetIdx];
+    for (let offset = 1; offset < 20; offset++) {
+      if (targetIdx - offset >= 0 && frameLoaded[targetIdx - offset]) {
+        return frameImages[targetIdx - offset];
+      }
+      if (targetIdx + offset < TOTAL_FRAMES && frameLoaded[targetIdx + offset]) {
+        return frameImages[targetIdx + offset];
       }
     }
-    rafId = requestAnimationFrame(renderLoop);
+    return frameImages[0] || null;
   }
-  rafId = requestAnimationFrame(renderLoop);
 
-  // Scroll Synchronization via GSAP ScrollTrigger
+  // 1. Load initial frame 0 immediately
+  const initialFrame = new Image();
+  initialFrame.src = getFramePath(0);
+  initialFrame.onload = () => {
+    frameImages[0] = initialFrame;
+    frameLoaded[0] = true;
+    renderFrameToCanvas(initialFrame);
+    if (canvas) canvas.classList.remove("opacity-0");
+    startStratifiedPreload();
+  };
+
+  // 2. Stratified Preloader: Keyframes first, then fill in remaining
+  function startStratifiedPreload() {
+    // Pass 1: Every 4th frame (keyframes) for instant full-timeline response
+    const keyframes = [];
+    for (let i = 0; i < TOTAL_FRAMES; i += 4) {
+      if (i !== 0) keyframes.push(i);
+    }
+    loadBatch(keyframes, () => {
+      // Pass 2: Remaining frames in concurrency chunks
+      const remaining = [];
+      for (let i = 0; i < TOTAL_FRAMES; i++) {
+        if (!frameLoaded[i]) remaining.push(i);
+      }
+      loadBatch(remaining);
+    });
+  }
+
+  function loadBatch(indices, onComplete) {
+    let completed = 0;
+    const total = indices.length;
+    if (total === 0) {
+      if (onComplete) onComplete();
+      return;
+    }
+
+    const concurrency = 6;
+    let idx = 0;
+
+    function next() {
+      if (idx >= total) return;
+      const frameIdx = indices[idx++];
+      const img = new Image();
+      img.src = getFramePath(frameIdx);
+      img.onload = () => {
+        frameImages[frameIdx] = img;
+        frameLoaded[frameIdx] = true;
+        completed++;
+        if (completed === total && onComplete) onComplete();
+        next();
+      };
+      img.onerror = () => {
+        completed++;
+        if (completed === total && onComplete) onComplete();
+        next();
+      };
+    }
+
+    for (let c = 0; c < Math.min(concurrency, total); c++) {
+      next();
+    }
+  }
+
+  // If video element exists, prepare as hardware-assisted fallback
+  if (video) {
+    video.pause();
+    video.muted = true;
+    video.currentTime = 0;
+  }
+
+  // High-Frequency RAF Loop with Linear Interpolation (Lerp) for Silky Smooth 60fps/120fps Scrubbing
+  function frameScrubLoop() {
+    // Smooth deceleration towards target progress
+    const diff = targetProgress - smoothProgress;
+    if (Math.abs(diff) > 0.0001) {
+      smoothProgress += diff * 0.16;
+    } else {
+      smoothProgress = targetProgress;
+    }
+
+    const currentFrameIdx = Math.min(
+      Math.max(Math.round(smoothProgress * (TOTAL_FRAMES - 1)), 0),
+      TOTAL_FRAMES - 1
+    );
+
+    // Only draw when the frame index changes
+    if (currentFrameIdx !== lastDrawnFrame) {
+      lastDrawnFrame = currentFrameIdx;
+      const imgToDraw = findClosestLoadedFrame(currentFrameIdx);
+      if (imgToDraw) {
+        renderFrameToCanvas(imgToDraw);
+      } else if (video && video.duration && !video.seeking) {
+        video.currentTime = smoothProgress * video.duration;
+      }
+    }
+
+    // Update UI progress indicators
+    const pct = Math.round(smoothProgress * 100);
+    if (scrubBar) scrubBar.style.width = `${pct}%`;
+    if (scrubPct) scrubPct.innerText = `${pct}%`;
+    if (hint) {
+      hint.style.opacity = smoothProgress > 0.06 ? "0" : "1";
+    }
+
+    // Orchestrate 4 Progressive Story Beats
+    updateStoryBeats(smoothProgress);
+
+    rafId = requestAnimationFrame(frameScrubLoop);
+  }
+  rafId = requestAnimationFrame(frameScrubLoop);
+
+  // GSAP ScrollTrigger Scrub
   if (typeof gsap !== "undefined" && typeof ScrollTrigger !== "undefined") {
     gsap.registerPlugin(ScrollTrigger);
 
@@ -1761,41 +1907,19 @@ function initScrollVideoEngine() {
       trigger: container,
       start: "top top",
       end: "bottom bottom",
-      scrub: 0.1, // Smooth scrub
+      scrub: 0.4, // Fluid deceleration
       onUpdate: (self) => {
-        const progress = Math.min(Math.max(self.progress, 0), 1);
-        if (video.duration) {
-          targetTime = progress * video.duration;
-        }
-
-        // Update timeline progress indicators
-        const pct = Math.round(progress * 100);
-        if (scrubBar) scrubBar.style.width = `${pct}%`;
-        if (scrubPct) scrubPct.innerText = `${pct}%`;
-        if (hint) {
-          hint.style.opacity = progress > 0.06 ? "0" : "1";
-        }
-
-        // Orchestrate 4 Progressive Story Beats
-        updateStoryBeats(progress);
+        targetProgress = Math.min(Math.max(self.progress, 0), 1);
       }
     });
   } else {
-    // Robust native scroll listener fallback
+    // Passive scroll listener fallback
     window.addEventListener("scroll", () => {
       const rect = container.getBoundingClientRect();
       const totalScroll = container.offsetHeight - window.innerHeight;
       if (totalScroll <= 0) return;
       const currentScroll = -rect.top;
-      const progress = Math.min(Math.max(currentScroll / totalScroll, 0), 1);
-      if (video.duration) {
-        targetTime = progress * video.duration;
-      }
-      const pct = Math.round(progress * 100);
-      if (scrubBar) scrubBar.style.width = `${pct}%`;
-      if (scrubPct) scrubPct.innerText = `${pct}%`;
-      if (hint) hint.style.opacity = progress > 0.06 ? "0" : "1";
-      updateStoryBeats(progress);
+      targetProgress = Math.min(Math.max(currentScroll / totalScroll, 0), 1);
     }, { passive: true });
   }
 
@@ -1826,8 +1950,8 @@ function initScrollVideoEngine() {
     }
   }
 
-  // Reset video to frame 0 on page refresh/reload
   window.addEventListener("beforeunload", () => {
-    if (video) video.currentTime = 0;
+    targetProgress = 0;
+    smoothProgress = 0;
   });
 }
