@@ -122,15 +122,15 @@ async function loadDashboardProjects() {
 
       let statusBadge = `<span class="bg-[#F1F1F1] text-[#111111] border border-[#E7E7E7] px-2.5 py-0.5 rounded-full text-[10px] font-semibold">${p.status}</span>`;
       if (p.status === "completed") {
-        statusBadge = `<span class="bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded text-[10px] font-semibold">Completed</span>`;
+        statusBadge = `<span class="bg-emerald-500/10 text-emerald-700 border border-emerald-500/30 px-2.5 py-0.5 rounded-full text-[10px] font-semibold">Completed</span>`;
       } else if (p.status === "processing") {
-        statusBadge = `<span class="bg-amber-500/10 text-amber-400 border border-amber-500/30 px-2 py-0.5 rounded text-[10px] font-semibold animate-pulse">Processing (${p.progress_percent || 0}%)</span>`;
+        statusBadge = `<span class="bg-amber-500/10 text-amber-700 border border-amber-500/30 px-2.5 py-0.5 rounded-full text-[10px] font-semibold animate-pulse">Processing (${Math.round(p.progress_percent || 0)}%)</span>`;
       } else if (p.status === "failed") {
-        statusBadge = `<span class="bg-red-500/10 text-red-400 border border-red-500/30 px-2 py-0.5 rounded text-[10px] font-semibold">Failed</span>`;
+        statusBadge = `<span class="bg-red-500/10 text-red-700 border border-red-500/30 px-2.5 py-0.5 rounded-full text-[10px] font-semibold">Failed</span>`;
       }
 
       const sourceBadge = p.source_url 
-        ? `<span class="bg-red-500/10 text-red-400 border border-red-500/30 px-1.5 py-0.5 rounded text-[10px] font-semibold flex items-center space-x-1"><i data-lucide="youtube" class="w-3 h-3"></i><span>YouTube</span></span>`
+        ? `<span class="bg-[#F1F1F1] text-[#111111] border border-[#E7E7E7] px-2 py-0.5 rounded-full text-[10px] font-semibold flex items-center space-x-1"><i data-lucide="youtube" class="w-3 h-3 text-red-600"></i><span>YouTube</span></span>`
         : "";
 
       return `
@@ -141,20 +141,20 @@ async function loadDashboardProjects() {
                 ${statusBadge}
                 ${sourceBadge}
               </div>
-              <span class="text-[11px] text-gray-400">${sizeMb > 0 ? sizeMb + ' MB' : 'Web Stream'}</span>
+              <span class="text-[11px] text-[#707070]">${sizeMb > 0 ? sizeMb + ' MB' : 'Web Stream'}</span>
             </div>
-            <h3 class="text-base font-bold text-white line-clamp-1">${escapeHtml(p.title)}</h3>
-            <div class="flex items-center space-x-3 text-xs text-gray-400">
+            <h3 class="text-base font-bold text-[#111111] line-clamp-1">${escapeHtml(p.title)}</h3>
+            <div class="flex items-center space-x-3 text-xs text-[#707070]">
               <span class="flex items-center space-x-1"><i data-lucide="clock" class="w-3.5 h-3.5"></i><span>${durStr}</span></span>
               ${p.width ? `<span>${p.width}x${p.height}</span>` : ""}
             </div>
           </div>
-          <div class="pt-4 mt-3 border-t border-white/5 flex items-center justify-between">
+          <div class="pt-4 mt-3 border-t border-[#E7E7E7] flex items-center justify-between">
             <button onclick="openProject('${p.id}')" class="text-xs font-semibold text-[#111111] hover:text-[#707070] flex items-center space-x-1">
               <span>Open Project</span>
               <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
             </button>
-            <button onclick="deleteProjectAction('${p.id}')" class="text-gray-500 hover:text-red-400 p-1">
+            <button onclick="deleteProjectAction('${p.id}')" class="text-[#707070] hover:text-red-500 p-1" title="Delete">
               <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
             </button>
           </div>
@@ -1101,7 +1101,7 @@ function appendLiveStreamedClip(clip, readyCount, totalCount) {
           <span>Ready to Watch</span>
         </span>
       </div>
-      <h4 class="text-xs font-bold text-white line-clamp-1 leading-snug" title="${escapeHtml(clip.title || 'Viral Short')}">
+      <h4 class="text-xs font-bold text-[#111111] line-clamp-1 leading-snug" title="${escapeHtml(clip.title || 'Viral Short')}">
         ${escapeHtml(clip.title || 'AI Auto-Clipped Highlight')}
       </h4>
       <div class="flex items-center space-x-2 pt-1">
@@ -1109,7 +1109,7 @@ function appendLiveStreamedClip(clip, readyCount, totalCount) {
           <i data-lucide="download" class="w-3.5 h-3.5"></i>
           <span>Download</span>
         </a>
-        <button onclick="openClipInEditor('${clip.id}')" class="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 text-xs font-semibold transition" title="Open in Studio Editor">
+        <button onclick="openClipInEditor('${clip.id}')" class="px-2.5 py-1.5 rounded-lg bg-[#F1F1F1] hover:bg-[#EAEAEA] border border-[#E7E7E7] text-[#111111] text-xs font-semibold transition" title="Open in Studio Editor">
           <i data-lucide="sliders" class="w-3.5 h-3.5"></i>
         </button>
       </div>
@@ -1257,13 +1257,13 @@ async function loadProjectClips(projectId) {
                 <span class="bg-[#F1F1F1] text-[#111111] border border-[#E7E7E7] px-2.5 py-1 rounded-full text-xs font-semibold">
                   ${c.duration.toFixed(1)}s • Vertical 9:16
                 </span>
-                <span class="bg-white/5 text-gray-400 border border-white/10 px-2.5 py-1 rounded-full text-xs font-mono">
+                <span class="bg-[#F8F8F8] text-[#707070] border border-[#E7E7E7] px-2.5 py-1 rounded-full text-xs font-mono">
                   Timestamp: ${timecode}
                 </span>
               </div>
 
               <div>
-                <h3 class="text-2xl sm:text-3xl font-extrabold text-white leading-tight">
+                <h3 class="text-2xl sm:text-3xl font-extrabold text-[#111111] leading-tight">
                   ${escapeHtml(c.title)}
                 </h3>
               </div>
@@ -1275,23 +1275,23 @@ async function loadProjectClips(projectId) {
                     <i data-lucide="zap" class="w-3 h-3"></i>
                     <span>Opening 3-Second Hook</span>
                   </div>
-                  <p class="text-sm text-gray-200 font-medium italic">"${escapeHtml(c.hook)}"</p>
+                  <p class="text-sm text-[#111111] font-medium italic">"${escapeHtml(c.hook)}"</p>
                 </div>
               ` : ''}
 
               <!-- Selection Reason & Details -->
               <div class="space-y-1.5">
-                <div class="text-xs font-semibold text-gray-400 uppercase tracking-wider">AI Selection Analysis</div>
-                <p class="text-sm text-gray-300 leading-relaxed">${escapeHtml(c.reason || c.description)}</p>
+                <div class="text-xs font-semibold text-[#707070] uppercase tracking-wider">AI Selection Analysis</div>
+                <p class="text-sm text-[#707070] leading-relaxed">${escapeHtml(c.reason || c.description)}</p>
               </div>
 
               <!-- Action Buttons -->
-              <div class="pt-4 border-t border-white/10 flex flex-wrap items-center gap-3">
+              <div class="pt-4 border-t border-[#E7E7E7] flex flex-wrap items-center gap-3">
                 <a href="/api/clips/${c.id}/download" download class="btn-primary px-6 py-3 text-sm flex items-center space-x-2">
                   <i data-lucide="download" class="w-4 h-4"></i>
                   <span>Download MP4 Clip</span>
                 </a>
-                <button onclick="openClipInEditor('${c.id}')" class="px-5 py-3 rounded-xl bg-white/10 hover:bg-white/15 text-gray-200 font-semibold text-sm flex items-center space-x-2 border border-white/10 transition">
+                <button onclick="openClipInEditor('${c.id}')" class="btn-secondary px-5 py-3 text-sm flex items-center space-x-2">
                   <i data-lucide="sliders" class="w-4 h-4"></i>
                   <span>Customize in Editor</span>
                 </button>
@@ -1306,14 +1306,14 @@ async function loadProjectClips(projectId) {
       // Populate Export Center List
       if (exportList) {
         exportList.innerHTML = `
-          <div class="studio-card p-4 flex items-center justify-between bg-[#11182c]">
+          <div class="studio-card p-4 flex items-center justify-between bg-white border border-[#E7E7E7] rounded-xl shadow-sm">
             <div class="flex items-center space-x-4">
               <div class="w-8 h-8 rounded-lg bg-[#F1F1F1] text-[#111111] border border-[#E7E7E7] flex items-center justify-center font-bold text-xs">
                 #1
               </div>
               <div>
-                <h4 class="text-sm font-bold text-white">${escapeHtml(c.title)}</h4>
-                <div class="flex items-center space-x-3 text-xs text-gray-400 mt-0.5">
+                <h4 class="text-sm font-bold text-[#111111]">${escapeHtml(c.title)}</h4>
+                <div class="flex items-center space-x-3 text-xs text-[#707070] mt-0.5">
                   <span>${c.duration.toFixed(1)}s</span>
                   <span>•</span>
                   <span>${c.aspect_ratio || '9:16'}</span>
@@ -1372,7 +1372,7 @@ async function loadProjectClips(projectId) {
           <!-- Card Content -->
           <div class="p-5 flex-1 flex flex-col justify-between space-y-3">
             <div class="space-y-2">
-              <h3 class="text-base font-bold text-white line-clamp-2 leading-snug">${escapeHtml(c.title)}</h3>
+              <h3 class="text-base font-bold text-[#111111] line-clamp-2 leading-snug">${escapeHtml(c.title)}</h3>
               
               <!-- Hook Callout Box -->
               ${c.hook ? `
@@ -1381,11 +1381,11 @@ async function loadProjectClips(projectId) {
                 </div>
               ` : ''}
 
-              <p class="text-xs text-gray-400 line-clamp-2">${escapeHtml(c.reason || c.description)}</p>
+              <p class="text-xs text-[#707070] line-clamp-2">${escapeHtml(c.reason || c.description)}</p>
             </div>
 
-            <div class="pt-3 border-t border-white/5 flex items-center justify-between">
-              <span class="text-[11px] text-gray-400 font-mono">
+            <div class="pt-3 border-t border-[#E7E7E7] flex items-center justify-between">
+              <span class="text-[11px] text-[#707070] font-mono">
                 ${timecode} • ${c.duration.toFixed(1)}s
               </span>
 
@@ -1394,7 +1394,7 @@ async function loadProjectClips(projectId) {
                   <i data-lucide="sliders" class="w-3.5 h-3.5"></i>
                   <span>Edit</span>
                 </button>
-                <a href="/api/clips/${c.id}/download" download class="p-1.5 rounded-lg bg-white/5 text-gray-300 hover:text-white hover:bg-white/10 transition">
+                <a href="/api/clips/${c.id}/download" download class="p-1.5 rounded-lg bg-[#F1F1F1] text-[#111111] hover:bg-[#EAEAEA] border border-[#E7E7E7] transition">
                   <i data-lucide="download" class="w-3.5 h-3.5"></i>
                 </a>
               </div>
@@ -1409,14 +1409,14 @@ async function loadProjectClips(projectId) {
       exportList.innerHTML = clips.map((c) => {
         const isReady = Boolean(c.rendered_clip_path);
         return `
-          <div class="studio-card p-4 flex items-center justify-between bg-[#11182c]">
+          <div class="studio-card p-4 flex items-center justify-between bg-white border border-[#E7E7E7] rounded-xl shadow-sm">
             <div class="flex items-center space-x-4">
               <div class="w-8 h-8 rounded-lg bg-[#F1F1F1] text-[#111111] border border-[#E7E7E7] flex items-center justify-center font-bold text-xs">
                 #${c.clip_index}
               </div>
               <div>
-                <h4 class="text-sm font-bold text-white">${escapeHtml(c.title)}</h4>
-                <div class="flex items-center space-x-3 text-xs text-gray-400 mt-0.5">
+                <h4 class="text-sm font-bold text-[#111111]">${escapeHtml(c.title)}</h4>
+                <div class="flex items-center space-x-3 text-xs text-[#707070] mt-0.5">
                   <span>${c.duration.toFixed(1)}s</span>
                   <span>•</span>
                   <span>${c.aspect_ratio || '9:16'}</span>

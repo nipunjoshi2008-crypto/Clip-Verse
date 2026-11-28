@@ -39,31 +39,31 @@
 
       <!-- Main Navigation Tabs -->
       <nav class="hidden md:flex items-center space-x-1 bg-[#F8F8F8] p-1 rounded-full border border-[#E7E7E7]">
-        <button id="nav-dashboard" onclick="navigate('dashboard')" class="nav-btn px-4 py-1.5 rounded-full text-xs font-semibold transition flex items-center space-x-1.5 text-white bg-[#111111] shadow-sm">
+        <button id="nav-dashboard" onclick="navigate('dashboard')" class="nav-btn px-3 py-1.5 rounded-full text-xs font-semibold transition flex items-center space-x-1.5 text-white bg-[#111111] shadow-sm">
           <i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i>
           <span>Dashboard</span>
         </button>
-        <button id="nav-upload" onclick="navigate('upload')" class="nav-btn px-4 py-1.5 rounded-full text-xs font-medium transition flex items-center space-x-1.5 text-[#707070] hover:text-[#111111] hover:bg-[#F1F1F1]">
+        <button id="nav-upload" onclick="navigate('upload')" class="nav-btn px-3 py-1.5 rounded-full text-xs font-medium transition flex items-center space-x-1.5 text-[#707070] hover:text-[#111111] hover:bg-[#F1F1F1]">
           <i data-lucide="link" class="w-3.5 h-3.5"></i>
           <span>Paste Link</span>
         </button>
-        <button id="nav-processing" onclick="navigate('processing')" class="nav-btn px-4 py-1.5 rounded-full text-xs font-medium transition flex items-center space-x-1.5 text-[#707070] hover:text-[#111111] hover:bg-[#F1F1F1]">
+        <button id="nav-processing" onclick="navigate('processing')" class="nav-btn px-3 py-1.5 rounded-full text-xs font-medium transition flex items-center space-x-1.5 text-[#707070] hover:text-[#111111] hover:bg-[#F1F1F1]">
           <i data-lucide="cpu" class="w-3.5 h-3.5"></i>
           <span>Processing</span>
         </button>
-        <button id="nav-results" onclick="navigate('results')" class="nav-btn px-4 py-1.5 rounded-full text-xs font-medium transition flex items-center space-x-1.5 text-[#707070] hover:text-[#111111] hover:bg-[#F1F1F1]">
+        <button id="nav-results" onclick="navigate('results')" class="nav-btn px-3 py-1.5 rounded-full text-xs font-medium transition flex items-center space-x-1.5 text-[#707070] hover:text-[#111111] hover:bg-[#F1F1F1]">
           <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-500"></i>
           <span>10 Best Clips</span>
         </button>
-        <button id="nav-editor" onclick="navigate('editor')" class="nav-btn px-4 py-1.5 rounded-full text-xs font-medium transition flex items-center space-x-1.5 text-[#707070] hover:text-[#111111] hover:bg-[#F1F1F1]">
+        <button id="nav-editor" onclick="navigate('editor')" class="nav-btn px-3 py-1.5 rounded-full text-xs font-medium transition flex items-center space-x-1.5 text-[#707070] hover:text-[#111111] hover:bg-[#F1F1F1]">
           <i data-lucide="film" class="w-3.5 h-3.5"></i>
           <span>Clip Editor</span>
         </button>
-        <button id="nav-export" onclick="navigate('export')" class="nav-btn px-4 py-1.5 rounded-full text-xs font-medium transition flex items-center space-x-1.5 text-[#707070] hover:text-[#111111] hover:bg-[#F1F1F1]">
+        <button id="nav-export" onclick="navigate('export')" class="nav-btn px-3 py-1.5 rounded-full text-xs font-medium transition flex items-center space-x-1.5 text-[#707070] hover:text-[#111111] hover:bg-[#F1F1F1]">
           <i data-lucide="download" class="w-3.5 h-3.5"></i>
           <span>Export</span>
         </button>
-        <button id="nav-settings" onclick="navigate('settings')" class="nav-btn px-4 py-1.5 rounded-full text-xs font-medium transition flex items-center space-x-1.5 text-[#707070] hover:text-[#111111] hover:bg-[#F1F1F1]">
+        <button id="nav-settings" onclick="navigate('settings')" class="nav-btn px-3 py-1.5 rounded-full text-xs font-medium transition flex items-center space-x-1.5 text-[#707070] hover:text-[#111111] hover:bg-[#F1F1F1]">
           <i data-lucide="settings" class="w-3.5 h-3.5"></i>
           <span>Settings</span>
         </button>
@@ -121,7 +121,7 @@
       <!-- FLOATING STORY BEATS (Progressive Apple-Style Reveal) -->
       
       <!-- Beat 1: Initial Frame (0% - 22%) -->
-      <div id="story-beat-1" class="story-beat absolute z-20 max-w-xl px-6 text-center sm:text-left sm:left-14 top-1/4 select-none transition-all duration-500">
+      <div id="story-beat-1" class="story-beat absolute z-20 max-w-xl p-6 sm:p-8 text-center sm:text-left sm:left-14 top-1/4 select-none transition-all duration-500 rounded-3xl bg-white/85 backdrop-blur-md border border-[#E7E7E7] shadow-xl">
         <div class="apple-badge mb-3">
           <i data-lucide="film" class="w-3.5 h-3.5 text-[#111111]"></i>
           <span>01. Cinematic Long-Form Input</span>
@@ -146,7 +146,7 @@
       </div>
 
       <!-- Beat 2: Neural Spike Analysis (26% - 48%) -->
-      <div id="story-beat-2" class="story-beat absolute z-20 max-w-xl px-6 text-center sm:text-right sm:right-14 top-1/4 select-none opacity-0 pointer-events-none translate-y-4 transition-all duration-500">
+      <div id="story-beat-2" class="story-beat absolute z-20 max-w-xl p-6 sm:p-8 text-center sm:text-right sm:right-14 top-1/4 select-none opacity-0 pointer-events-none translate-y-4 transition-all duration-500 rounded-3xl bg-white/85 backdrop-blur-md border border-[#E7E7E7] shadow-xl">
         <div class="apple-badge mb-3 ml-auto">
           <i data-lucide="activity" class="w-3.5 h-3.5 text-[#111111]"></i>
           <span>02. Multimodal AI Analysis</span>
@@ -166,7 +166,7 @@
       </div>
 
       <!-- Beat 3: 50/50 Facecam & Subtitles (52% - 74%) -->
-      <div id="story-beat-3" class="story-beat absolute z-20 max-w-xl px-6 text-center sm:text-left sm:left-14 top-1/4 select-none opacity-0 pointer-events-none translate-y-4 transition-all duration-500">
+      <div id="story-beat-3" class="story-beat absolute z-20 max-w-xl p-6 sm:p-8 text-center sm:text-left sm:left-14 top-1/4 select-none opacity-0 pointer-events-none translate-y-4 transition-all duration-500 rounded-3xl bg-white/85 backdrop-blur-md border border-[#E7E7E7] shadow-xl">
         <div class="apple-badge mb-3">
           <i data-lucide="gamepad-2" class="w-3.5 h-3.5 text-[#111111]"></i>
           <span>03. Smart 50/50 Split</span>
@@ -186,7 +186,7 @@
       </div>
 
       <!-- Beat 4: Final Logo Emboss (78% - 100%) -->
-      <div id="story-beat-4" class="story-beat absolute z-20 max-w-2xl px-6 text-center select-none opacity-0 pointer-events-none translate-y-4 transition-all duration-500">
+      <div id="story-beat-4" class="story-beat absolute z-20 max-w-2xl p-8 sm:p-10 text-center select-none opacity-0 pointer-events-none translate-y-4 transition-all duration-500 rounded-3xl bg-white/90 backdrop-blur-md border border-[#E7E7E7] shadow-2xl">
         <div class="apple-badge mb-3">
           <i data-lucide="sparkles" class="w-3.5 h-3.5 text-[#111111]"></i>
           <span>04. Complete Viral Pack</span>
