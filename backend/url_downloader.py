@@ -58,7 +58,7 @@ FAST_YDL_COMMON: Dict[str, Any] = {
     "fragment_retries": 10,
     "extractor_args": {
         "youtube": {
-            "player_client": ["web", "mweb", "android_testsuite", "android"],
+            "player_client": ["android", "ios", "mweb"],
             "player_skip": ["configs"]
         }
     }
