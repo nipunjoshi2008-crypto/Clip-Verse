@@ -1,4 +1,5 @@
 storage/
+scratch/
 tests/
 __pycache__/
 *.pyc
@@ -10,3 +11,5 @@ __pycache__/
 *.log
 .env
 .pytest_cache/
+*.zip
+Ai-Auto-Clipping-Tool.zip
