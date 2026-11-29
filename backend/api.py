@@ -27,6 +27,21 @@ from backend.ai_engine import generate_hinglish_clip_hook_and_captions
 
 router = APIRouter(prefix="/api")
 
+def dispatch_project_job(project_id: str, timeout_sec: float = 45.0):
+    """
+    Intelligently dispatch project processing.
+    On Vercel Serverless (where daemon threads freeze upon response return),
+    runs synchronously for up to timeout_sec to generate clips in-flight.
+    On persistent local or VM servers, enqueues to background worker thread.
+    """
+    if os.getenv("VERCEL"):
+        import threading
+        vt = threading.Thread(target=worker_instance._process_project_pipeline, args=(project_id,), daemon=True)
+        vt.start()
+        vt.join(timeout=timeout_sec)
+    else:
+        worker_instance.enqueue_project(project_id)
+
 # Schemas
 class SettingsUpdate(BaseModel):
     gemini_api_key: Optional[str] = None
@@ -164,7 +179,7 @@ async def upload_video(
     )
 
     if auto_start:
-        worker_instance.enqueue_project(project_id)
+        dispatch_project_job(project_id)
 
     return {
         "status": "success",
@@ -293,7 +308,7 @@ async def create_project_from_url_endpoint(request: Request):
     )
 
     if auto_start:
-        worker_instance.enqueue_project(project_id)
+        dispatch_project_job(project_id)
 
     return {
         "status": "success",
@@ -312,6 +327,11 @@ async def get_project_details(project_id: str):
     proj = get_project(project_id)
     if not proj:
         raise HTTPException(status_code=404, detail="Project not found")
+
+    if os.getenv("VERCEL") and proj.get("status") in ("queued", "processing"):
+        # Keep worker active during serverless polling
+        worker_instance.advance_processing_if_needed(project_id)
+        proj = get_project(project_id) or proj
 
     # Parse JSON fields for clean response
     if proj.get("transcript_json"):
@@ -358,7 +378,7 @@ async def start_processing(project_id: str):
     if not proj:
         raise HTTPException(status_code=404, detail="Project not found")
 
-    worker_instance.enqueue_project(project_id)
+    dispatch_project_job(project_id)
     return {"status": "success", "message": f"Project {project_id} enqueued"}
 
 @router.post("/projects/{project_id}/cancel")
@@ -376,7 +396,7 @@ async def retry_processing(project_id: str):
     if not proj:
         raise HTTPException(status_code=404, detail="Project not found")
 
-    worker_instance.enqueue_project(project_id)
+    dispatch_project_job(project_id)
     return {"status": "success", "message": f"Project {project_id} retrying"}
 
 @router.get("/projects/{project_id}/events")

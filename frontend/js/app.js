@@ -1,4 +1,184 @@
 // AutoClip Studio Frontend Single Page Application Engine
+// ============================================================================
+// Global API Router & Multi-Engine Auto-Bridge (Localhost NVENC & Cloud Serverless)
+// ============================================================================
+let API_BASE = localStorage.getItem("clipverse_api_base") || "";
+
+function getApiUrl(path) {
+  if (!path || typeof path !== "string") return path;
+  if (path.startsWith("/api/") || path.startsWith("/media/") || path.startsWith("api/")) {
+    const cleanPath = path.startsWith("/") ? path : `/${path}`;
+    const base = localStorage.getItem("clipverse_api_base") || API_BASE || "";
+    if (base) {
+      return `${base.replace(/\/+$/, "")}${cleanPath}`;
+    }
+  }
+  return path;
+}
+
+// Transparent fetch proxy ensuring all /api requests respect the selected engine
+const _nativeFetch = window.fetch;
+window.fetch = function(input, init) {
+  if (typeof input === "string") {
+    input = getApiUrl(input);
+  } else if (input instanceof Request) {
+    const newUrl = getApiUrl(input.url);
+    if (newUrl !== input.url) {
+      input = new Request(newUrl, input);
+    }
+  }
+  return _nativeFetch(input, init);
+};
+
+// Multi-Engine Auto-Bridge & Switcher Logic
+async function initEngineBridge() {
+  const manual = localStorage.getItem("clipverse_manual_mode");
+  const isLocalHost = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
+
+  if (manual === "cloud") {
+    API_BASE = "";
+    localStorage.removeItem("clipverse_api_base");
+    updateEngineUI("cloud");
+    return;
+  }
+  if (manual === "custom" && localStorage.getItem("clipverse_api_base")) {
+    API_BASE = localStorage.getItem("clipverse_api_base");
+    updateEngineUI("custom", API_BASE);
+    return;
+  }
+
+  // When viewing from remote/Vercel (e.g. clipverse-omega.vercel.app), probe if user has local engine running
+  if (!isLocalHost) {
+    try {
+      const probeController = new AbortController();
+      const probeTimer = setTimeout(() => probeController.abort(), 1200);
+      const probe = await _nativeFetch("http://127.0.0.1:8000/api/stats", {
+        signal: probeController.signal,
+        headers: { "Accept": "application/json" }
+      });
+      clearTimeout(probeTimer);
+      if (probe.ok) {
+        API_BASE = "http://127.0.0.1:8000";
+        localStorage.setItem("clipverse_api_base", API_BASE);
+        updateEngineUI("local", API_BASE);
+        console.log("⚡ Auto-connected to running Local Hardware Engine at http://127.0.0.1:8000");
+        return;
+      }
+    } catch (e) {
+      // Local engine not running or blocked, use cloud
+    }
+  }
+
+  API_BASE = isLocalHost ? "" : "";
+  updateEngineUI(isLocalHost ? "local" : "cloud");
+}
+
+function updateEngineUI(mode, customUrl = "") {
+  const statusPill = document.getElementById("ai-status-pill");
+  if (!statusPill) return;
+
+  if (mode === "local") {
+    statusPill.className = "cursor-pointer flex items-center space-x-1.5 sm:space-x-2 bg-emerald-50 border border-emerald-200 text-emerald-800 px-2.5 sm:px-3 py-1 rounded-full text-xs font-semibold select-none shadow-sm hover:bg-emerald-100 transition";
+    statusPill.innerHTML = `
+      <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+      <span class="text-[11px] sm:text-xs font-semibold">Local Engine (NVENC)</span>
+      <i data-lucide="chevron-down" class="w-3 h-3 text-emerald-600"></i>
+    `;
+    statusPill.title = "Connected to Local Hardware Engine (Unlimited time, GPU NVENC) - Click to change";
+  } else if (mode === "cloud") {
+    statusPill.className = "cursor-pointer flex items-center space-x-1.5 sm:space-x-2 bg-neutral-100 border border-neutral-300 text-neutral-800 px-2.5 sm:px-3 py-1 rounded-full text-xs font-semibold select-none shadow-sm hover:bg-neutral-200 transition";
+    statusPill.innerHTML = `
+      <span class="w-2 h-2 rounded-full bg-blue-500"></span>
+      <span class="text-[11px] sm:text-xs font-semibold">Cloud Serverless</span>
+      <i data-lucide="chevron-down" class="w-3 h-3 text-neutral-600"></i>
+    `;
+    statusPill.title = "Running on Vercel Cloud Serverless Function - Click to connect Local Engine";
+  } else {
+    statusPill.className = "cursor-pointer flex items-center space-x-1.5 sm:space-x-2 bg-purple-50 border border-purple-200 text-purple-800 px-2.5 sm:px-3 py-1 rounded-full text-xs font-semibold select-none shadow-sm hover:bg-purple-100 transition";
+    statusPill.innerHTML = `
+      <span class="w-2 h-2 rounded-full bg-purple-500"></span>
+      <span class="text-[11px] sm:text-xs font-semibold">Custom Engine</span>
+      <i data-lucide="chevron-down" class="w-3 h-3 text-purple-600"></i>
+    `;
+    statusPill.title = `Connected to: ${customUrl} - Click to change`;
+  }
+  statusPill.onclick = () => openEngineSwitcherModal();
+  if (window.lucide) lucide.createIcons();
+}
+
+function openEngineSwitcherModal() {
+  const modal = document.getElementById("modal-engine-switcher");
+  if (!modal) return;
+  const currentBase = localStorage.getItem("clipverse_api_base") || API_BASE || "";
+  const manual = localStorage.getItem("clipverse_manual_mode") || (currentBase ? "local" : "cloud");
+
+  const rLocal = document.getElementById("engine-opt-local");
+  const rCloud = document.getElementById("engine-opt-cloud");
+  const rCustom = document.getElementById("engine-opt-custom");
+  const customInput = document.getElementById("custom-engine-url-input");
+
+  if (manual === "local" || currentBase.includes("127.0.0.1") || currentBase.includes("localhost")) {
+    if (rLocal) rLocal.checked = true;
+  } else if (manual === "custom") {
+    if (rCustom) rCustom.checked = true;
+    if (customInput) customInput.value = currentBase;
+  } else {
+    if (rCloud) rCloud.checked = true;
+  }
+
+  modal.classList.remove("hidden");
+  modal.classList.add("flex");
+  if (window.lucide) lucide.createIcons();
+}
+
+function closeEngineSwitcherModal() {
+  const modal = document.getElementById("modal-engine-switcher");
+  if (modal) {
+    modal.classList.add("hidden");
+    modal.classList.remove("flex");
+  }
+}
+
+function selectEngineOption(opt) {
+  const r = document.getElementById(`engine-opt-${opt}`);
+  if (r) r.checked = true;
+}
+
+async function applyEngineSelection() {
+  const rLocal = document.getElementById("engine-opt-local");
+  const rCloud = document.getElementById("engine-opt-cloud");
+  const rCustom = document.getElementById("engine-opt-custom");
+  const customInput = document.getElementById("custom-engine-url-input");
+
+  if (rLocal && rLocal.checked) {
+    API_BASE = "http://127.0.0.1:8000";
+    localStorage.setItem("clipverse_api_base", API_BASE);
+    localStorage.setItem("clipverse_manual_mode", "local");
+    updateEngineUI("local", API_BASE);
+    showToast("Switched to Local Machine Engine (127.0.0.1:8000)", "success");
+  } else if (rCustom && rCustom.checked) {
+    const val = (customInput ? customInput.value.trim() : "");
+    if (!val) {
+      showToast("Please enter a valid backend URL", "error");
+      return;
+    }
+    API_BASE = val;
+    localStorage.setItem("clipverse_api_base", API_BASE);
+    localStorage.setItem("clipverse_manual_mode", "custom");
+    updateEngineUI("custom", API_BASE);
+    showToast(`Switched to Custom Backend: ${API_BASE}`, "success");
+  } else {
+    API_BASE = "";
+    localStorage.removeItem("clipverse_api_base");
+    localStorage.setItem("clipverse_manual_mode", "cloud");
+    updateEngineUI("cloud");
+    showToast("Switched to Vercel Cloud Serverless Engine", "info");
+  }
+  closeEngineSwitcherModal();
+  loadStats();
+  loadDashboardProjects();
+}
+
 let currentProjectId = null;
 let currentProject = null;
 let currentClips = [];
@@ -7,6 +187,7 @@ let sseSource = null;
 
 // Initialize on page load
 document.addEventListener("DOMContentLoaded", () => {
+  initEngineBridge();
   loadStats();
   loadDashboardProjects();
   loadSettings();
@@ -998,7 +1179,7 @@ function connectProjectEvents(projectId) {
     }
   }, 2500);
 
-  sseSource = new EventSource(`/api/projects/${projectId}/events`);
+  sseSource = new EventSource(getApiUrl(`/api/projects/${projectId}/events`));
 
   sseSource.onmessage = (e) => {
     try {
@@ -1283,7 +1464,7 @@ async function loadProjectClips(projectId) {
       const startMin = Math.floor(c.start_time / 60);
       const startSec = Math.floor(c.start_time % 60);
       const timecode = `${startMin}:${startSec < 10 ? '0' : ''}${startSec}`;
-      const videoSrc = c.rendered_clip_path ? `/media/clips/${c.id}.mp4` : '';
+      const videoSrc = c.rendered_clip_path ? getApiUrl(`/media/clips/${c.id}.mp4`) : '';
 
       gallery.innerHTML = `
         <div class="col-span-full studio-card p-6 sm:p-8 bg-white border border-[#E7E7E7] shadow-lg rounded-2xl">
@@ -1347,7 +1528,7 @@ async function loadProjectClips(projectId) {
 
               <!-- Action Buttons -->
               <div class="pt-4 border-t border-[#E7E7E7] flex flex-wrap items-center gap-3">
-                <a href="/api/clips/${c.id}/download" download class="btn-primary px-6 py-3 text-sm flex items-center space-x-2">
+                <a href="${getApiUrl(`/api/clips/${c.id}/download`)}" download class="btn-primary px-6 py-3 text-sm flex items-center space-x-2">
                   <i data-lucide="download" class="w-4 h-4"></i>
                   <span>Download MP4 Clip</span>
                 </a>
@@ -1383,7 +1564,7 @@ async function loadProjectClips(projectId) {
               </div>
             </div>
             <div class="flex items-center space-x-3">
-              <a href="/api/clips/${c.id}/download" download class="btn-primary px-4 py-2 text-xs flex items-center space-x-1.5">
+              <a href="${getApiUrl(`/api/clips/${c.id}/download`)}" download class="btn-primary px-4 py-2 text-xs flex items-center space-x-1.5">
                 <i data-lucide="download" class="w-3.5 h-3.5"></i>
                 <span>Download MP4</span>
               </a>
@@ -1403,7 +1584,7 @@ async function loadProjectClips(projectId) {
       const timecode = `${startMin}:${startSec < 10 ? '0' : ''}${startSec}`;
 
       // Video path or raw video
-      const videoSrc = c.rendered_clip_path ? `/media/clips/${c.id}.mp4` : '';
+      const videoSrc = c.rendered_clip_path ? getApiUrl(`/media/clips/${c.id}.mp4`) : '';
 
       return `
         <div class="studio-card overflow-hidden flex flex-col justify-between hover:border-[#111111] transition bg-white border border-[#E7E7E7] rounded-2xl">
@@ -1454,7 +1635,7 @@ async function loadProjectClips(projectId) {
                   <i data-lucide="sliders" class="w-3.5 h-3.5"></i>
                   <span>Edit</span>
                 </button>
-                <a href="/api/clips/${c.id}/download" download class="p-1.5 rounded-lg bg-[#F1F1F1] text-[#111111] hover:bg-[#EAEAEA] border border-[#E7E7E7] transition">
+                <a href="${getApiUrl(`/api/clips/${c.id}/download`)}" download class="p-1.5 rounded-lg bg-[#F1F1F1] text-[#111111] hover:bg-[#EAEAEA] border border-[#E7E7E7] transition">
                   <i data-lucide="download" class="w-3.5 h-3.5"></i>
                 </a>
               </div>
@@ -1492,7 +1673,7 @@ async function loadProjectClips(projectId) {
               <button onclick="openClipInEditor('${c.id}')" class="text-xs text-gray-400 hover:text-white px-3 py-1.5 rounded-lg border border-white/10 transition">
                 Customize
               </button>
-              <a href="/api/clips/${c.id}/download" download class="btn-primary px-4 py-2 text-xs flex items-center space-x-1.5">
+              <a href="${getApiUrl(`/api/clips/${c.id}/download`)}" download class="btn-primary px-4 py-2 text-xs flex items-center space-x-1.5">
                 <i data-lucide="download" class="w-3.5 h-3.5"></i>
                 <span>Download MP4</span>
               </a>
@@ -1607,9 +1788,9 @@ function openClipInEditor(clipId) {
   if (player) {
     // If rendered clip exists, preview the rendered clip, otherwise preview original video
     if (clip.rendered_clip_path) {
-      player.src = `/media/clips/${clip.id}.mp4?t=${Date.now()}`;
+      player.src = getApiUrl(`/media/clips/${clip.id}.mp4?t=${Date.now()}`);
     } else if (currentProject && currentProject.file_path) {
-      player.src = `/media/uploads/${currentProject.file_path.split(/[\\/]/).pop()}#t=${clip.start_time},${clip.end_time}`;
+      player.src = getApiUrl(`/media/uploads/${currentProject.file_path.split(/[\\/]/).pop()}#t=${clip.start_time},${clip.end_time}`);
     }
   }
 
@@ -1678,7 +1859,7 @@ async function saveAndRerenderCurrentClip() {
 
 function downloadCurrentEditingClip() {
   if (!currentEditingClipId) return;
-  window.location.href = `/api/clips/${currentEditingClipId}/download`;
+  window.location.href = getApiUrl(`/api/clips/${currentEditingClipId}/download`);
 }
 
 function downloadAllZip() {
@@ -1687,7 +1868,7 @@ function downloadAllZip() {
     return;
   }
   showToast("Packaging all 10 clips into ZIP... download will begin shortly.", "info");
-  window.location.href = `/api/projects/${currentProjectId}/download-zip`;
+  window.location.href = getApiUrl(`/api/projects/${currentProjectId}/download-zip`);
 }
 
 // 6. SETTINGS

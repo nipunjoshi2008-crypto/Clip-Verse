@@ -8,6 +8,7 @@ import yt_dlp
 from yt_dlp.utils import download_range_func
 
 from backend.config import UPLOAD_DIR
+from backend.ffmpeg_locator import get_ffmpeg_binary
 
 logger = logging.getLogger("url_downloader")
 
@@ -47,23 +48,31 @@ def _save_cache():
     except Exception:
         pass
 
+# Ensure FFmpeg directory is discovered and exposed to yt-dlp
+_FFMPEG_BIN = get_ffmpeg_binary()
+_FFMPEG_DIR = str(Path(_FFMPEG_BIN).parent) if (_FFMPEG_BIN and _FFMPEG_BIN != "ffmpeg" and os.path.exists(_FFMPEG_BIN)) else None
+
 # High performance options shared across downloads with anti-bot challenge solving
+# Uses visionos & ios_producer by default to bypass YouTube bot / sign-in challenges
 FAST_YDL_COMMON: Dict[str, Any] = {
     "quiet": True,
     "no_warnings": True,
     "concurrent_fragment_downloads": 8,
     "buffersize": 1024 * 1024 * 16,
     "http_chunk_size": 10485760,
-    "socket_timeout": 15,
+    "socket_timeout": 20,
     "retries": 10,
     "fragment_retries": 10,
     "extractor_args": {
         "youtube": {
-            "player_client": ["android", "ios", "mweb", "tv"],
+            "player_client": ["visionos", "ios_producer", "android_vr", "android"],
             "player_skip": ["configs"]
         }
     }
 }
+
+if _FFMPEG_DIR:
+    FAST_YDL_COMMON["ffmpeg_location"] = _FFMPEG_DIR
 
 if NODE_PATH:
     FAST_YDL_COMMON["js_runtimes"] = {"node": {}}
@@ -72,20 +81,21 @@ if NODE_PATH:
 if FOUND_COOKIE:
     FAST_YDL_COMMON["cookiefile"] = str(FOUND_COOKIE)
 
+CLIENT_ROTATION_CANDIDATES = [
+    ["visionos", "ios_producer"],
+    ["android_vr", "android"],
+    ["ios_producer", "visionos", "web_embedded"],
+    ["tv_samsung", "tv_simply"]
+]
+
 def _download_with_bot_bypass(ydl_opts_base: Dict[str, Any], url: str) -> None:
     """
     Bulletproof YouTube downloader with automatic player client rotation.
-    If Android or iOS client triggers bot detection or 403 on a specific format/live stream,
-    it automatically cycles through alternative trusted mobile/TV client profiles.
+    Cycles through visionos, ios_producer, and android_vr client profiles
+    to completely bypass bot detection and 403 on live streams and regular videos.
     """
-    client_candidates = [
-        ["android", "ios", "mweb"],
-        ["ios", "mweb"],
-        ["mweb", "android"],
-        ["tv", "android"]
-    ]
     last_err = None
-    for clients in client_candidates:
+    for clients in CLIENT_ROTATION_CANDIDATES:
         opts = copy.deepcopy(ydl_opts_base)
         if "extractor_args" not in opts:
             opts["extractor_args"] = {}
@@ -93,6 +103,8 @@ def _download_with_bot_bypass(ydl_opts_base: Dict[str, Any], url: str) -> None:
             opts["extractor_args"]["youtube"] = {}
         opts["extractor_args"]["youtube"]["player_client"] = clients
         opts["extractor_args"]["youtube"]["player_skip"] = ["configs"]
+        if _FFMPEG_DIR and "ffmpeg_location" not in opts:
+            opts["ffmpeg_location"] = _FFMPEG_DIR
 
         try:
             with yt_dlp.YoutubeDL(opts) as ydl:
@@ -101,13 +113,47 @@ def _download_with_bot_bypass(ydl_opts_base: Dict[str, Any], url: str) -> None:
         except Exception as e:
             err_msg = str(e).lower()
             last_err = e
-            if any(k in err_msg for k in ["bot", "sign in", "confirm", "cookie", "forbidden", "403"]):
-                logger.warning(f"Client {clients} hit bot challenge, rotating to next client...")
+            if any(k in err_msg for k in ["bot", "sign in", "confirm", "cookie", "forbidden", "403", "429", "requested format", "reloaded"]):
+                logger.warning(f"Client {clients} hit bot challenge, rotating to next candidate client...")
                 continue
             else:
                 raise e
     if last_err:
         raise last_err
+
+def _extract_info_with_bot_bypass(ydl_opts_base: Dict[str, Any], url: str) -> Optional[Dict[str, Any]]:
+    """
+    Safely extract YouTube video metadata cycling through trusted clients.
+    """
+    last_err = None
+    for clients in CLIENT_ROTATION_CANDIDATES:
+        opts = copy.deepcopy(ydl_opts_base)
+        if "extractor_args" not in opts:
+            opts["extractor_args"] = {}
+        if "youtube" not in opts["extractor_args"]:
+            opts["extractor_args"]["youtube"] = {}
+        opts["extractor_args"]["youtube"]["player_client"] = clients
+        opts["extractor_args"]["youtube"]["player_skip"] = ["configs"]
+        if _FFMPEG_DIR and "ffmpeg_location" not in opts:
+            opts["ffmpeg_location"] = _FFMPEG_DIR
+
+        try:
+            with yt_dlp.YoutubeDL(opts) as ydl:
+                info = ydl.extract_info(url, download=False)
+                if info:
+                    return info
+        except Exception as e:
+            err_msg = str(e).lower()
+            last_err = e
+            if any(k in err_msg for k in ["bot", "sign in", "confirm", "cookie", "forbidden", "403", "429", "requested format", "reloaded"]):
+                logger.warning(f"Extract client {clients} challenged, trying next candidate...")
+                continue
+            else:
+                logger.warning(f"Extract client {clients} error: {e}")
+                continue
+    if last_err:
+        logger.warning(f"All extract clients challenged: {last_err}")
+    return None
 
 def _fetch_fallback_youtube_metadata(url: str) -> Optional[Dict[str, Any]]:
     """
@@ -160,10 +206,17 @@ def _fetch_fallback_youtube_metadata(url: str) -> Optional[Dict[str, Any]]:
                 if len_m:
                     duration = float(len_m.group(1))
 
-            if '"isLive":true' in html or '"isLiveBroadcast":true' in html or '"liveBroadcastDetails"' in html:
+            if '"isLive":true' in html or '"isLiveBroadcast":true' in html or '"liveBroadcastDetails"' in html or "/live/" in url:
                 is_live = True
     except Exception as e:
         logger.warning(f"Webpage inspection error for {url}: {e}")
+
+    # Ensure duration is always positive and valid so downstream processing succeeds
+    if duration <= 0:
+        if is_live or "/live/" in url:
+            duration = 7200.0  # Default 2-hour window for active/recent live stream
+        else:
+            duration = 600.0   # Default 10-minute estimate for video clip analysis
 
     return {
         "url": url,
@@ -196,48 +249,24 @@ def fetch_video_info(url: str) -> Dict[str, Any]:
         "extract_flat": False,
     }
 
-    info = None
-    try:
-        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-            info = ydl.extract_info(url, download=False)
-    except Exception as primary_err:
-        err_msg = str(primary_err).lower()
-        logger.warning(f"Primary yt-dlp extractor failed for {url} ({primary_err})")
+    info = _extract_info_with_bot_bypass(ydl_opts, url)
 
-        # Try fallback client if bot or sign-in challenge
-        if "bot" in err_msg or "sign in" in err_msg or "confirm you" in err_msg or "unavailable" in err_msg:
-            fallback_opts = {
-                **ydl_opts,
-                "extractor_args": {
-                    "youtube": {
-                        "player_client": ["android_testsuite", "mweb"]
-                    }
-                }
-            }
-            try:
-                with yt_dlp.YoutubeDL(fallback_opts) as fb_ydl:
-                    info = fb_ydl.extract_info(url, download=False)
-            except Exception as fb_err:
-                logger.warning(f"Fallback yt-dlp also challenged for {url}: {fb_err}")
-                info = None
+    if not info and ("youtube.com" in url or "youtu.be" in url):
+        fb_meta = _fetch_fallback_youtube_metadata(url)
+        if fb_meta:
+            logger.info(f"Successfully resolved {url} metadata via bulletproof oEmbed fallback")
+            _METADATA_CACHE[url] = fb_meta
+            _save_cache()
+            return fb_meta
 
-        # Ultimate zero-auth fallback for YouTube via oEmbed + HTML
-        if not info and ("youtube.com" in url or "youtu.be" in url):
-            fb_meta = _fetch_fallback_youtube_metadata(url)
-            if fb_meta:
-                logger.info(f"Successfully resolved {url} metadata via bulletproof oEmbed fallback")
-                _METADATA_CACHE[url] = fb_meta
-                _save_cache()
-                return fb_meta
-
-        if not info:
-            # Final attempt via oEmbed if non-empty
-            fb_meta = _fetch_fallback_youtube_metadata(url)
-            if fb_meta:
-                _METADATA_CACHE[url] = fb_meta
-                _save_cache()
-                return fb_meta
-            raise RuntimeError(f"Unable to load video link: {str(primary_err)}")
+    if not info:
+        # Final attempt via oEmbed if non-empty
+        fb_meta = _fetch_fallback_youtube_metadata(url)
+        if fb_meta:
+            _METADATA_CACHE[url] = fb_meta
+            _save_cache()
+            return fb_meta
+        raise RuntimeError(f"Unable to load video link: {url}")
 
     if not info:
         raise ValueError("Could not extract info from URL")
@@ -287,7 +316,7 @@ def download_audio_head_from_url(
 
     ydl_opts = {
         **FAST_YDL_COMMON,
-        "format": "bestaudio[ext=m4a]/bestaudio/best",
+        "format": "ba/b",
         "outtmpl": f"{out_stem}.%(ext)s",
         "download_ranges": download_range_func(None, [(0.0, head_seconds)]),
         "force_keyframes_at_cuts": False
@@ -347,12 +376,22 @@ def download_audio_from_url(
 
     ydl_opts = {
         **FAST_YDL_COMMON,
-        "format": "bestaudio[ext=m4a]/bestaudio/best",
+        "format": "ba/b",
         "outtmpl": f"{out_stem}.%(ext)s",
         "progress_hooks": [ydl_hook]
     }
 
-    _download_with_bot_bypass(ydl_opts, url)
+    try:
+        _download_with_bot_bypass(ydl_opts, url)
+    except Exception as cut_err:
+        logger.warning(f"Clip section download with convertor failed ({cut_err}), retrying direct stream...")
+        opts_fallback = copy.deepcopy(ydl_opts)
+        opts_fallback.pop("postprocessors", None)
+        try:
+            _download_with_bot_bypass(opts_fallback, url)
+        except Exception as fb_err:
+            logger.error(f"Fallback clip section download failed: {fb_err}")
+            raise fb_err
 
     for ext in [".mp4", ".m4a", ".webm", ".opus", ".mp3", ".wav", ".aac"]:
         cand = f"{out_stem}{ext}"
@@ -401,7 +440,17 @@ def download_clip_section_from_url(
         }],
     }
 
-    _download_with_bot_bypass(ydl_opts, url)
+    try:
+        _download_with_bot_bypass(ydl_opts, url)
+    except Exception as cut_err:
+        logger.warning(f"Clip section download with convertor failed ({cut_err}), retrying direct stream...")
+        opts_fallback = copy.deepcopy(ydl_opts)
+        opts_fallback.pop("postprocessors", None)
+        try:
+            _download_with_bot_bypass(opts_fallback, url)
+        except Exception as fb_err:
+            logger.error(f"Fallback clip section download failed: {fb_err}")
+            raise fb_err
 
     if os.path.exists(target_mp4):
         return target_mp4
@@ -456,7 +505,17 @@ def download_video_from_url(
     }
 
     logger.info(f"Downloading video from {url} to {output_path}...")
-    _download_with_bot_bypass(ydl_opts, url)
+    try:
+        _download_with_bot_bypass(ydl_opts, url)
+    except Exception as cut_err:
+        logger.warning(f"Clip section download with convertor failed ({cut_err}), retrying direct stream...")
+        opts_fallback = copy.deepcopy(ydl_opts)
+        opts_fallback.pop("postprocessors", None)
+        try:
+            _download_with_bot_bypass(opts_fallback, url)
+        except Exception as fb_err:
+            logger.error(f"Fallback clip section download failed: {fb_err}")
+            raise fb_err
 
     final_mp4 = f"{out_stem}.mp4"
     if os.path.exists(final_mp4):

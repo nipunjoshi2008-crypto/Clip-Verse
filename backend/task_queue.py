@@ -89,6 +89,8 @@ def is_cancelled(project_id: str) -> bool:
 class ProcessingWorker:
     def __init__(self):
         self._work_queue: queue.Queue[str] = queue.Queue()
+        self._active_projects: set = set()
+        self._active_lock = threading.Lock()
         self._thread = threading.Thread(target=self._run_loop, daemon=True)
         self._thread.start()
 
@@ -96,6 +98,24 @@ class ProcessingWorker:
         CANCEL_FLAGS[project_id] = False
         self._work_queue.put(project_id)
         broadcast_progress(project_id, "queued", "queued", 0.0, "Queued for processing")
+
+    def advance_processing_if_needed(self, project_id: str):
+        """
+        Serverless execution helper for Vercel/AWS Lambda.
+        Executes or unfreezes processing pipeline during incoming HTTP polling requests.
+        """
+        with self._active_lock:
+            if project_id in self._active_projects:
+                return
+            self._active_projects.add(project_id)
+        try:
+            self._process_project_pipeline(project_id)
+        except Exception as e:
+            logger.exception(f"Error in stepped processing for {project_id}: {e}")
+            broadcast_progress(project_id, "failed", "error", 0.0, f"Error: {str(e)}", extra={"error": str(e)})
+        finally:
+            with self._active_lock:
+                self._active_projects.discard(project_id)
 
     def _run_loop(self):
         while True:
@@ -109,6 +129,15 @@ class ProcessingWorker:
                 self._work_queue.task_done()
 
     def _process_project_pipeline(self, project_id: str):
+        with self._active_lock:
+            self._active_projects.add(project_id)
+        try:
+            self._do_process_project_pipeline(project_id)
+        finally:
+            with self._active_lock:
+                self._active_projects.discard(project_id)
+
+    def _do_process_project_pipeline(self, project_id: str):
         proj = get_project(project_id)
         if not proj:
             logger.error(f"Project not found: {project_id}")
@@ -151,8 +180,8 @@ class ProcessingWorker:
                 fps = float(meta.get("fps", 30.0) or 30.0)
                 update_project_metadata(project_id, duration, width, height, fps)
 
-                # 2. Fast Audio Head Ingestion (retrieve initial 10 mins in ~1s for instant highlight detection)
-                head_sec = min(600.0, duration) if duration > 0 else 600.0
+                # 2. Fast Audio Head Ingestion (retrieve initial 75s in ~5-10s for instant highlight detection)
+                head_sec = min(75.0, duration) if duration > 0 else 75.0
                 raw_audio_temp = str(AUDIO_DIR / f"{project_id}_raw_audio")
                 downloaded_audio = download_audio_head_from_url(source_url, raw_audio_temp, head_seconds=head_sec)
 

@@ -1004,6 +1004,64 @@
 
   
 
+  <!-- ENGINE SWITCHER MODAL -->
+  <div id="modal-engine-switcher" class="fixed inset-0 z-[100] hidden items-center justify-center p-4 bg-black/40 backdrop-blur-sm">
+    <div class="bg-white rounded-3xl p-6 sm:p-7 max-w-md w-full border border-black/[0.08] shadow-2xl relative">
+      <button onclick="closeEngineSwitcherModal()" class="absolute top-5 right-5 text-gray-400 hover:text-black p-1 rounded-full hover:bg-gray-100 transition">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+      <div class="flex items-center space-x-3 mb-4">
+        <div class="w-10 h-10 rounded-2xl bg-black text-white flex items-center justify-center">
+          <i data-lucide="cpu" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 class="font-bold text-base text-[#111111]">Processing Engine</h3>
+          <p class="text-xs text-[#707070]">Select where video rendering & clipping executes</p>
+        </div>
+      </div>
+
+      <div class="space-y-3 mb-5">
+        <!-- Option 1: Localhost -->
+        <label onclick="selectEngineOption('local')" class="flex items-start space-x-3 p-3.5 rounded-2xl border-2 border-gray-200 hover:border-black cursor-pointer transition bg-gray-50/50">
+          <input type="radio" name="engine-choice" value="local" id="engine-opt-local" class="mt-1 text-black focus:ring-black">
+          <div>
+            <div class="flex items-center space-x-2">
+              <span class="text-xs font-bold text-[#111111]">Local Machine (127.0.0.1:8000)</span>
+              <span class="text-[9px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded-full">Recommended</span>
+            </div>
+            <p class="text-[11px] text-[#707070] mt-0.5">Runs on your local PC. Full NVENC GPU acceleration, unlimited video duration, zero bot challenges.</p>
+          </div>
+        </label>
+
+        <!-- Option 2: Cloud Serverless -->
+        <label onclick="selectEngineOption('cloud')" class="flex items-start space-x-3 p-3.5 rounded-2xl border-2 border-gray-200 hover:border-black cursor-pointer transition bg-gray-50/50">
+          <input type="radio" name="engine-choice" value="cloud" id="engine-opt-cloud" class="mt-1 text-black focus:ring-black">
+          <div>
+            <div class="flex items-center space-x-2">
+              <span class="text-xs font-bold text-[#111111]">Vercel Cloud Serverless</span>
+              <span class="text-[9px] font-bold uppercase tracking-wider bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded-full">Cloud</span>
+            </div>
+            <p class="text-[11px] text-[#707070] mt-0.5">Executes on cloud serverless functions. Optimized for quick 30s clips without installing anything.</p>
+          </div>
+        </label>
+
+        <!-- Option 3: Custom Backend -->
+        <label onclick="selectEngineOption('custom')" class="flex items-start space-x-3 p-3.5 rounded-2xl border-2 border-gray-200 hover:border-black cursor-pointer transition bg-gray-50/50">
+          <input type="radio" name="engine-choice" value="custom" id="engine-opt-custom" class="mt-1 text-black focus:ring-black">
+          <div class="flex-1">
+            <span class="text-xs font-bold text-[#111111]">Custom Backend / Remote GPU</span>
+            <input type="url" id="custom-engine-url-input" placeholder="https://your-backend.render.com" class="mt-2 w-full text-xs px-3 py-1.5 rounded-xl border border-gray-300 bg-white focus:outline-none focus:border-black">
+          </div>
+        </label>
+      </div>
+
+      <div class="flex justify-end space-x-2">
+        <button onclick="closeEngineSwitcherModal()" class="px-4 py-2 rounded-full text-xs font-medium text-gray-600 hover:bg-gray-100 transition">Cancel</button>
+        <button onclick="applyEngineSelection()" class="px-5 py-2 rounded-full text-xs font-semibold text-white bg-black hover:bg-neutral-800 transition shadow-sm">Save & Connect</button>
+      </div>
+    </div>
+  </div>
+
 <!-- NOTIFICATION TOAST -->
   <div id="toast" class="fixed bottom-6 right-6 z-50 bg-[#111111] border border-[#262626] text-white text-xs px-4 py-3 rounded-2xl shadow-2xl flex items-center space-x-2 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
     <i id="toast-icon" data-lucide="info" class="w-4 h-4 text-white"></i>

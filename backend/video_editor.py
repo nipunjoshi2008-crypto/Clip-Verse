@@ -323,6 +323,21 @@ def render_clip(
             logger.error(f"FFmpeg binary not found at '{ffmpeg_bin}'.")
             return False
 
+    if res.returncode != 0 and sub_filter:
+        err_msg = res.stderr.decode("utf-8", errors="ignore")
+        if any(k in err_msg.lower() for k in ["ass", "subtitles", "filter"]):
+            logger.warning("ASS subtitle filter unavailable, rendering clean video short...")
+            clean_filter_complex = filter_complex.replace(sub_filter, "")
+            clean_cmd = build_cmd("libx264", ["-preset", "ultrafast", "-crf", "22"])
+            # Replace filter_complex in clean_cmd
+            for i, arg in enumerate(clean_cmd):
+                if arg == "-filter_complex" and i + 1 < len(clean_cmd):
+                    clean_cmd[i + 1] = clean_filter_complex
+            try:
+                res = subprocess.run(clean_cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            except Exception as e:
+                logger.error(f"Fallback render error: {e}")
+
     if res.returncode != 0:
         err_msg = res.stderr.decode("utf-8", errors="ignore")
         logger.error(f"FFmpeg render error: {err_msg}")
