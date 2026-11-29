@@ -119,7 +119,31 @@
   <!-- MAIN STUDIO APPLICATION VIEWS (NO 3D BACKGROUND VIDEO)                  -->
   <!-- ========================================================================= -->
   <main id="studio-main-app" class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 pt-6">
-<section id="view-upload" class="view-panel space-y-6 max-w-3xl mx-auto">
+    <!-- 0. DASHBOARD VIEW -->
+    <section id="view-dashboard" class="view-panel hidden space-y-6">
+      <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div>
+          <div class="inline-flex items-center space-x-1.5 text-xs font-semibold text-[#111111] bg-[#F1F1F1] border border-[#E7E7E7] px-3 py-0.5 rounded-full mb-1">
+            <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
+            <span>Studio Projects Workspace</span>
+          </div>
+          <h2 class="text-2xl font-extrabold text-[#111111]">Dashboard & Recent Projects</h2>
+          <p class="text-sm text-[#707070]">All your processed videos, stream clippings, and generated viral shorts.</p>
+        </div>
+        <button onclick="navigate('upload')" class="btn-primary px-4 py-2 text-xs flex items-center space-x-2">
+          <i data-lucide="scissors" class="w-4 h-4 text-white"></i>
+          <span>Cut New Video Link</span>
+        </button>
+      </div>
+
+      <!-- Projects List Grid Container -->
+      <div id="projects-list-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <!-- Rendered dynamically via app.js -->
+      </div>
+    </section>
+
+    <!-- 1. UPLOAD & PASTE LINK VIEW -->
+    <section id="view-upload" class="view-panel space-y-6 max-w-3xl mx-auto">
       <div>
         <div class="flex items-center space-x-2 text-xs font-bold text-[#111111] uppercase tracking-wider mb-1">
           <i data-lucide="scissors" class="w-4 h-4 text-[#111111]"></i>

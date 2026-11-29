@@ -15,7 +15,17 @@ document.addEventListener("DOMContentLoaded", () => {
   initShowcaseMotion();
   lucide.createIcons();
 
-  // Check if URL has hash route or page context
+  // Check if URL has hash route, query param, or page context
+  const urlParams = new URLSearchParams(window.location.search);
+  const paramProjectId = urlParams.get("project_id");
+  if (paramProjectId) {
+    currentProjectId = paramProjectId;
+    localStorage.setItem("clipverse_current_project_id", paramProjectId);
+  } else if (!currentProjectId) {
+    const stored = localStorage.getItem("clipverse_current_project_id");
+    if (stored) currentProjectId = stored;
+  }
+
   const isStudioPage = !!document.getElementById("is-studio-page") || window.location.pathname.includes("studio");
   const hash = window.location.hash.replace("#", "");
   if (hash && ["dashboard", "upload", "processing", "results", "editor", "export", "settings"].includes(hash)) {
@@ -63,6 +73,14 @@ function navigate(viewName) {
   } else if (viewName === "results" || viewName === "editor" || viewName === "export") {
     if (currentProjectId) {
       loadProjectClips(currentProjectId);
+    } else {
+      const stored = localStorage.getItem("clipverse_current_project_id");
+      if (stored) {
+        currentProjectId = stored;
+        loadProjectClips(stored);
+      } else {
+        fetchLatestProjectAndLoadClips();
+      }
     }
   } else if (viewName === "settings") {
     loadSettings();
@@ -191,8 +209,27 @@ async function loadDashboardProjects() {
   }
 }
 
+async function fetchLatestProjectAndLoadClips() {
+  try {
+    const res = await fetch("/api/projects");
+    if (!res.ok) return;
+    const projects = await res.json();
+    if (projects && projects.length > 0) {
+      const latest = projects[0];
+      if (latest && latest.id) {
+        currentProjectId = latest.id;
+        localStorage.setItem("clipverse_current_project_id", latest.id);
+        loadProjectClips(latest.id);
+      }
+    }
+  } catch (e) {
+    console.error("Failed to load latest project clips", e);
+  }
+}
+
 async function openProject(projectId) {
   currentProjectId = projectId;
+  localStorage.setItem("clipverse_current_project_id", projectId);
   try {
     const res = await fetch(`/api/projects/${projectId}`);
     if (!res.ok) return;
