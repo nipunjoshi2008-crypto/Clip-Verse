@@ -55,7 +55,8 @@ def broadcast_progress(project_id: str, status: str, stage: str, percent: float,
     """
     Update database and notify all connected SSE listeners.
     """
-    update_project_progress(project_id, status, stage, percent, message)
+    err = (extra.get("error") if extra else None) or (message if status in ("failed", "error") else None)
+    update_project_progress(project_id, status, stage, percent, message, error=err)
 
     event_data = {
         "project_id": project_id,
@@ -286,32 +287,25 @@ class ProcessingWorker:
             sub_filename = f"{clip_id}.ass"
             sub_path = str(SUBTITLE_DIR / sub_filename)
 
-            # Generate punchy Hinglish hook banner and captions via Gemini
+            # Generate punchy viral one-liner via Gemini (strictly ONE sentence on video)
             hinglish_meta = generate_hinglish_clip_hook_and_captions(
                 clip=clip,
                 project_title=proj.get("title", ""),
                 context_document=doc_text,
                 existing_transcript_segments=segments_for_sub
             )
-            hook_text = hinglish_meta.get("hook_banner") or clip.get("hook", "")
-            clip["hook"] = hook_text
-            hinglish_captions = hinglish_meta.get("captions") or []
+            oneliner_text = hinglish_meta.get("oneliner") or hinglish_meta.get("hook_banner") or clip.get("hook", "")
+            hook_text = oneliner_text
+            clip["hook"] = oneliner_text
 
-            # Use generated Hinglish captions for on-screen dialogue text
-            if hinglish_captions:
-                segs = hinglish_captions
-            else:
-                segs = segments_for_sub if segments_for_sub else [
-                    {"start": 0.0, "end": clip.get("duration", 30.0), "text": clip.get("title", "Highlight Moment")}
-                ]
-
+            # Render strictly ONE oneliner sentence on the video (zero multiple captions)
             generate_ass_subtitles(
-                segments=segs,
+                segments=[],
                 clip_start=clip["start_time"],
                 clip_end=clip["end_time"],
                 output_ass_path=sub_path,
                 style_name=caption_style,
-                hook_banner_text=hook_text if add_hook else None
+                oneliner_text=oneliner_text if add_hook else None
             )
 
             out_clip_filename = f"{clip_id}.mp4"

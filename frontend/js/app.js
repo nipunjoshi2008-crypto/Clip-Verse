@@ -1512,9 +1512,9 @@ async function loadProjectClips(projectId) {
               <!-- Hook Banner Box -->
               ${c.hook ? `
                 <div class="p-4 rounded-xl bg-[#F8F8F8] border-l-4 border-[#111111] space-y-1">
-                  <div class="text-[10px] font-bold text-amber-400 uppercase tracking-wider flex items-center space-x-1">
+                  <div class="text-[10px] font-bold text-amber-500 uppercase tracking-wider flex items-center space-x-1">
                     <i data-lucide="zap" class="w-3 h-3"></i>
-                    <span>Opening 3-Second Hook</span>
+                    <span>Gemini Viral One-Liner</span>
                   </div>
                   <p class="text-sm text-[#111111] font-medium italic">"${escapeHtml(c.hook)}"</p>
                 </div>

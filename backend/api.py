@@ -536,17 +536,17 @@ async def re_render_clip(clip_id: str, background_tasks: BackgroundTasks):
             context_document=proj.get("document_text"),
             existing_transcript_segments=transcript_data.get("segments", [])
         )
-        hook_text = clip.get("hook") or hinglish_meta.get("hook_banner")
-        update_clip(clip_id, {"hook": hook_text})
-        segs = hinglish_meta.get("captions") or transcript_data.get("segments", [])
+        oneliner_text = clip.get("hook") or hinglish_meta.get("oneliner") or hinglish_meta.get("hook_banner")
+        update_clip(clip_id, {"hook": oneliner_text})
 
+        # Render strictly ONE oneliner sentence on the video (zero multiple captions)
         generate_ass_subtitles(
-            segments=segs,
+            segments=[],
             clip_start=clip["start_time"],
             clip_end=clip["end_time"],
             output_ass_path=sub_path,
             style_name=clip.get("caption_style", "bold_yellow"),
-            hook_banner_text=hook_text
+            oneliner_text=oneliner_text
         )
 
         out_path = str(STORAGE_DIR / "clips" / f"{clip_id}.mp4")
@@ -601,17 +601,17 @@ async def download_clip_file(clip_id: str):
             context_document=proj.get("document_text"),
             existing_transcript_segments=transcript_data.get("segments", [])
         )
-        hook_text = clip.get("hook") or hinglish_meta.get("hook_banner")
-        update_clip(clip_id, {"hook": hook_text})
-        segs = hinglish_meta.get("captions") or transcript_data.get("segments", [])
+        oneliner_text = clip.get("hook") or hinglish_meta.get("oneliner") or hinglish_meta.get("hook_banner")
+        update_clip(clip_id, {"hook": oneliner_text})
 
+        # Render strictly ONE oneliner sentence on the video (zero multiple captions)
         generate_ass_subtitles(
-            segments=segs,
+            segments=[],
             clip_start=clip["start_time"],
             clip_end=clip["end_time"],
             output_ass_path=sub_path,
             style_name=clip.get("caption_style", "bold_yellow"),
-            hook_banner_text=hook_text
+            oneliner_text=oneliner_text
         )
         out_path = str(STORAGE_DIR / "clips" / f"{clip_id}.mp4")
         ok = render_clip(

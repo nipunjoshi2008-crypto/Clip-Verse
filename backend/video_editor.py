@@ -62,57 +62,34 @@ def format_ass_time(seconds: float) -> str:
     return f"{h}:{m:02d}:{s:02d}.{cs:02d}"
 
 def generate_ass_subtitles(
-    segments: List[Dict[str, Any]], 
-    clip_start: float, 
-    clip_end: float, 
-    output_ass_path: str,
+    segments: Optional[List[Dict[str, Any]]] = None, 
+    clip_start: float = 0.0, 
+    clip_end: float = 30.0, 
+    output_ass_path: str = "",
     style_name: str = "bold_yellow",
     video_width: int = 1080,
     video_height: int = 1920,
-    hook_banner_text: Optional[str] = None
+    hook_banner_text: Optional[str] = None,
+    oneliner_text: Optional[str] = None
 ) -> str:
     """
     Generate Advanced SubStation Alpha (.ass) subtitle file formatted specifically
-    for mobile vertical video with word-level highlights and optional top hook banner.
+    for mobile vertical 9:16 video.
+    Strictly displays EXACTLY ONE viral Gemini oneliner sentence across the video clip.
+    Eliminates multiple cycling subtitles / duplicate oneliners.
     """
     os.makedirs(os.path.dirname(output_ass_path), exist_ok=True)
     style = COLOR_SCHEMES.get(style_name, COLOR_SCHEMES["bold_yellow"])
 
     clip_dur = max(0.1, clip_end - clip_start)
-    clip_segs = []
 
-    # Check if incoming segments are already relative (0.0 to clip_dur)
-    is_already_relative = False
-    if segments:
-        max_end = max(float(s.get("end", 0)) for s in segments)
-        if max_end <= clip_dur + 5.0 and clip_start > 10.0:
-            is_already_relative = True
-
-    for s in segments:
-        s_start = float(s.get("start", 0))
-        s_end = float(s.get("end", 0))
-        if is_already_relative:
-            rel_start = max(0.0, s_start)
-            rel_end = min(clip_dur, s_end)
-            if rel_end > rel_start + 0.15:
-                clip_segs.append({
-                    "start": rel_start,
-                    "end": rel_end,
-                    "text": s.get("text", "").strip()
-                })
-        else:
-            if s_end > clip_start and s_start < clip_end:
-                rel_start = max(0.0, s_start - clip_start)
-                rel_end = min(clip_dur, s_end - clip_start)
-                if rel_end > rel_start + 0.15:
-                    clip_segs.append({
-                        "start": rel_start,
-                        "end": rel_end,
-                        "text": s.get("text", "").strip()
-                    })
+    # Determine the single oneliner sentence to display
+    single_sentence = (oneliner_text or hook_banner_text or "").strip()
+    if not single_sentence and segments:
+        single_sentence = str(segments[0].get("text", "")).strip()
 
     ass_content = f"""[Script Info]
-Title: AutoClip Studio Captions
+Title: ClipVerse Viral One-Liner
 ScriptType: v4.00+
 PlayResX: {video_width}
 PlayResY: {video_height}
@@ -120,39 +97,31 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: OneLiner,{style['font']},44,{style['primary']},{style['highlight']},{style['outline']},&HB0111111,-1,0,0,0,100,100,0,0,3,14,0,8,60,60,200,1
 Style: Default,{style['font']},{style['fontsize']},{style['primary']},{style['highlight']},{style['outline']},&H80000000,-1,0,0,0,100,100,0,0,1,{style['outline_w']},{style['shadow_w']},2,40,40,240,1
-Style: HookBanner,{style['font']},42,&H0000FFFF,&H0000FFFF,&H00000000,&HA0000000,-1,0,0,0,100,100,0,0,3,14,0,8,60,60,150,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
 
-    # Add hook banner as top dialogue event (first 4.5 seconds for maximum impact)
-    if hook_banner_text:
-        clean_hook = hook_banner_text.strip().replace("\n", " ")
-        if len(clean_hook) > 65:
-            clean_hook = clean_hook[:62] + "..."
-        ass_content += f"Dialogue: 1,0:00:00.00,0:00:04.50,HookBanner,,0,0,0,,{clean_hook}\n"
+    if single_sentence:
+        clean_line = single_sentence.replace("\n", " ").strip()
+        if len(clean_line) > 75:
+            clean_line = clean_line[:72] + "..."
 
-    for seg in clip_segs:
-        start_ts = format_ass_time(seg["start"])
-        end_ts = format_ass_time(seg["end"])
-        raw_text = seg["text"]
-
-        words = raw_text.split()
-        if not words:
-            continue
-
+        words = clean_line.split()
         styled_words = []
         for idx, w in enumerate(words):
-            clean_w = w.strip(".,!?:;\"'")
-            if len(clean_w) > 5 or (idx % 4 == 1):
+            clean_w = w.strip(".,!?:;\"'🔥😱⚡😂🤣💥🎮🚀🏆💀⏳⚠️")
+            if len(clean_w) > 5 or (idx % 3 == 1):
                 styled_words.append(r"{\c" + style["highlight"] + r"}" + w + r"{\c" + style["primary"] + r"}")
             else:
                 styled_words.append(w)
-
         formatted_line = " ".join(styled_words)
-        ass_content += f"Dialogue: 0,{start_ts},{end_ts},Default,,0,0,0,,{formatted_line}\n"
+
+        clip_end_ts = format_ass_time(clip_dur)
+        # Exactly ONE dialogue event spanning the entire video duration. Zero multiple subtitles.
+        ass_content += f"Dialogue: 0,0:00:00.00,{clip_end_ts},OneLiner,,0,0,0,,{formatted_line}\n"
 
     with open(output_ass_path, "w", encoding="utf-8") as f:
         f.write(ass_content)

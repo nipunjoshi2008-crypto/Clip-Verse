@@ -208,8 +208,8 @@ def generate_hinglish_clip_hook_and_captions(
 ) -> Dict[str, Any]:
     """
     Configures the clip details to Gemini to generate:
-    1. A viral, high-retention ONE-LINER opening hook banner in natural, punchy Hinglish.
-    2. Dynamic, exciting Hinglish on-video text captions/subtitles across the clip timeline.
+    EXACTLY ONE viral, high-retention ONE-LINER sentence in natural, punchy Hinglish/English.
+    Strictly generates and displays ONLY ONE sentence on the video short (zero multiple captions).
     Provides robust fallback if Gemini is not configured or offline.
     """
     clip_start = float(clip.get("start_time", 0.0))
@@ -236,7 +236,7 @@ def generate_hinglish_clip_hook_and_captions(
         end_min, end_sec = int(clip_end // 60), int(clip_end % 60)
 
         prompt = (
-            "You are an expert viral YouTube Shorts & Instagram Reels video editor for Indian gaming, reaction, and commentary channels.\n"
+            "You are an expert viral YouTube Shorts & Instagram Reels video editor for gaming, reaction, and commentary channels.\n"
             f"Video Title: \"{project_title or 'Gaming Stream Highlight'}\"\n"
             f"Clip Timestamp: {start_min}:{start_sec:02d} to {end_min}:{end_sec:02d} ({dur:.1f}s total duration)\n"
             f"Clip Category: \"{category}\"\n"
@@ -248,22 +248,19 @@ def generate_hinglish_clip_hook_and_captions(
 
         prompt += (
             "\nTASK:\n"
-            "1. 'hook_banner': Generate ONE single-line opening hook banner in natural, punchy, curiosity-piquing HINGLISH (Romanized Hindi + English mix).\n"
-            "   - Must grab instant attention in the first 2 seconds! Max 6 to 8 words with 1-2 relevant emojis.\n"
-            "   - Examples: 'Bhai ye kya turn le liya! 😱', 'Wait for the crazy ending bhai! 🔥', 'Bhai ka reaction dekhne laayak tha! 😂', 'Aakhirkar GTA 6 me ye kya ho gaya?! 🎮'\n"
-            f"2. 'captions': Generate 4 to 6 timestamped dynamic Hinglish captions for the text on the video across 0.0s to {dur:.1f}s relative clip time.\n"
-            "   - NEVER use generic placeholder text like 'Spoken segment' or boring formal English.\n"
-            "   - Make the on-screen text exciting, relatable Hinglish lines that elevate viewer retention.\n"
+            "Generate EXACTLY ONE single, punchy, curiosity-piquing viral ONE-LINER sentence for this clip.\n"
+            "CRITICAL RULES:\n"
+            "- Output ONLY ONE single sentence. Max 6 to 9 words with 1-2 expressive emojis.\n"
+            "- Must be natural, viral Hinglish (Romanized Hindi + English) or punchy English that grabs instant retention.\n"
+            "- Examples: 'Wait for the crazy ending bhai! 😱🔥', 'Bhai ne aisi clutch maari sab shant! ⚡🏆', 'Reaction dekh ke has has ke paagal! 🤣💀', 'Pure game ka scene badal gaya! 🚀'\n"
+            "- Do NOT generate multiple lines. Do NOT output a list of subtitles or captions.\n"
             "Return pure JSON conforming to this schema:\n"
             "{\n"
-            '  "hook_banner": "Punchy Hinglish hook line with emojis",\n'
-            '  "captions": [\n'
-            '    {"start": 0.0, "end": 6.5, "text": "Hinglish text on video"}\n'
-            "  ]\n"
+            '  "oneliner": "Single punchy viral sentence with emojis"\n'
             "}"
         )
 
-        models_to_try = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]
+        models_to_try = ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-3.1-flash-lite"]
         for m in models_to_try:
             try:
                 resp = client.models.generate_content(
@@ -272,78 +269,37 @@ def generate_hinglish_clip_hook_and_captions(
                     config=types.GenerateContentConfig(response_mime_type="application/json")
                 )
                 data = json.loads(resp.text)
-                if isinstance(data, dict) and data.get("hook_banner") and data.get("captions"):
-                    # Validate captions format
-                    valid_caps = []
-                    for c in data["captions"]:
-                        if "start" in c and "end" in c and "text" in c:
-                            valid_caps.append({
-                                "start": float(c["start"]),
-                                "end": float(c["end"]),
-                                "text": str(c["text"]).strip()
-                            })
-                    if valid_caps:
+                if isinstance(data, dict):
+                    single_line = data.get("oneliner") or data.get("hook_banner") or ""
+                    single_line = str(single_line).strip()
+                    if single_line:
+                        logger.info(f"Gemini ({m}) generated single oneliner: {single_line}")
                         return {
-                            "hook_banner": str(data["hook_banner"]).strip(),
-                            "captions": valid_caps
+                            "oneliner": single_line,
+                            "hook_banner": single_line,
+                            "captions": []  # Explicitly empty: single sentence only!
                         }
             except Exception as gemini_err:
-                logger.warning(f"Gemini Hinglish hook generation error on {m}: {gemini_err}")
+                logger.warning(f"Gemini oneliner generation error on {m}: {gemini_err}")
 
-    # Fallback to high-retention rule-based Hinglish generator
+    # Fallback: strictly ONE high-retention viral oneliner sentence
     cat_lower = category.lower()
     if "clutch" in cat_lower or "gameplay" in cat_lower:
-        fallback_hook = "Bhai ne aisi clutch maari sab shant ho gaye! 😱🔥"
-        captions_raw = [
-            "Bhai full focus me gameplay chala raha tha... 🎮",
-            "Achanak se samne se aisi situation aayi! ⚠️",
-            "Ek second ka bhi time nahi bacha tha bhai! ⏳",
-            "Bhai ka reflex dekho kya god-level lagaya! ⚡",
-            "Pura scene akele sambhal liya bhai ne! 🏆🔥"
-        ]
+        fallback_oneliner = "Bhai ne aisi clutch maari sab shant ho gaye! 😱🔥"
     elif "reaction" in cat_lower or "loud" in cat_lower:
-        fallback_hook = "Bhai ka reaction dekh ke has has ke paagal! 🤣💀"
-        captions_raw = [
-            "Pehle to sab normal lag raha tha bhai...",
-            "Achanak se screen pe aisi cheez aayi! 🤯",
-            "Bhai ki scream suno, fat gayi bilkul! 😂",
-            "Is reaction ka koi tod nahi hai internet pe! 💀",
-            "Like aur share karna to banta hai bhai! 💥"
-        ]
+        fallback_oneliner = "Bhai ka reaction dekh ke has has ke paagal! 🤣💀"
     elif "action" in cat_lower or "intense" in cat_lower:
-        fallback_hook = "Ye scene dekh ke hosh udd gaye bhai! 💥🚀"
-        captions_raw = [
-            "Gaadi ki speed dekho bhai kya insane hai! 🏎️",
-            "Ramp samne aate hi accelerator daba diya!",
-            "Seedha hawa me gaadi udti hui gayi! 🚀",
-            "Aisa stunt pehle kabhi nahi dekha hoga! 😱",
-            "Ending pe jo hua kisi ne nahi socha tha! 🔥"
-        ]
+        fallback_oneliner = "Ye scene dekh ke hosh udd gaye bhai! 💥🚀"
     else:
-        fallback_hook = "Wait for the twist... Ending miss mat karna! 😱🔥"
-        captions_raw = [
-            "Yahan se start hota hai sabse crazy part...",
-            "Dheere dheere scene escalate ho raha hai! ⚡",
-            "Bhai ab jo hone wala hai dekh ke dang rah jaoge! 🤯",
-            "Ye turn to bilkul unexpected tha bhai! 💀",
-            "Follow for more epic moments bhai! 🔥"
-        ]
-
-    step = dur / max(1, len(captions_raw))
-    fallback_captions = []
-    for idx, txt in enumerate(captions_raw):
-        c_start = round(idx * step, 2)
-        c_end = round(min(dur, (idx + 1) * step), 2)
-        fallback_captions.append({
-            "start": c_start,
-            "end": c_end,
-            "text": txt
-        })
+        fallback_oneliner = "Wait for the twist... Ending miss mat karna! 😱🔥"
 
     return {
-        "hook_banner": fallback_hook,
-        "captions": fallback_captions
+        "oneliner": fallback_oneliner,
+        "hook_banner": fallback_oneliner,
+        "captions": []  # Explicitly empty: single sentence only!
     }
+
+generate_gemini_oneliner = generate_hinglish_clip_hook_and_captions
 
 def transcribe_audio(audio_path: str, total_duration: float) -> Dict[str, Any]:
     provider = get_active_provider()
