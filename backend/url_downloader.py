@@ -1,4 +1,5 @@
 import os
+import copy
 import shutil
 import logging
 from pathlib import Path
@@ -58,7 +59,7 @@ FAST_YDL_COMMON: Dict[str, Any] = {
     "fragment_retries": 10,
     "extractor_args": {
         "youtube": {
-            "player_client": ["android", "ios", "mweb"],
+            "player_client": ["android", "ios", "mweb", "tv"],
             "player_skip": ["configs"]
         }
     }
@@ -70,6 +71,43 @@ if NODE_PATH:
 
 if FOUND_COOKIE:
     FAST_YDL_COMMON["cookiefile"] = str(FOUND_COOKIE)
+
+def _download_with_bot_bypass(ydl_opts_base: Dict[str, Any], url: str) -> None:
+    """
+    Bulletproof YouTube downloader with automatic player client rotation.
+    If Android or iOS client triggers bot detection or 403 on a specific format/live stream,
+    it automatically cycles through alternative trusted mobile/TV client profiles.
+    """
+    client_candidates = [
+        ["android", "ios", "mweb"],
+        ["ios", "mweb"],
+        ["mweb", "android"],
+        ["tv", "android"]
+    ]
+    last_err = None
+    for clients in client_candidates:
+        opts = copy.deepcopy(ydl_opts_base)
+        if "extractor_args" not in opts:
+            opts["extractor_args"] = {}
+        if "youtube" not in opts["extractor_args"]:
+            opts["extractor_args"]["youtube"] = {}
+        opts["extractor_args"]["youtube"]["player_client"] = clients
+        opts["extractor_args"]["youtube"]["player_skip"] = ["configs"]
+
+        try:
+            with yt_dlp.YoutubeDL(opts) as ydl:
+                ydl.download([url])
+            return
+        except Exception as e:
+            err_msg = str(e).lower()
+            last_err = e
+            if any(k in err_msg for k in ["bot", "sign in", "confirm", "cookie", "forbidden", "403"]):
+                logger.warning(f"Client {clients} hit bot challenge, rotating to next client...")
+                continue
+            else:
+                raise e
+    if last_err:
+        raise last_err
 
 def _fetch_fallback_youtube_metadata(url: str) -> Optional[Dict[str, Any]]:
     """
@@ -256,8 +294,7 @@ def download_audio_head_from_url(
     }
 
     try:
-        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-            ydl.download([url])
+        _download_with_bot_bypass(ydl_opts, url)
 
         for ext in [".mp4", ".m4a", ".webm", ".opus", ".mp3", ".wav", ".aac"]:
             cand = f"{out_stem}{ext}"
@@ -315,8 +352,7 @@ def download_audio_from_url(
         "progress_hooks": [ydl_hook]
     }
 
-    with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-        ydl.download([url])
+    _download_with_bot_bypass(ydl_opts, url)
 
     for ext in [".mp4", ".m4a", ".webm", ".opus", ".mp3", ".wav", ".aac"]:
         cand = f"{out_stem}{ext}"
@@ -365,8 +401,7 @@ def download_clip_section_from_url(
         }],
     }
 
-    with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-        ydl.download([url])
+    _download_with_bot_bypass(ydl_opts, url)
 
     if os.path.exists(target_mp4):
         return target_mp4
@@ -421,8 +456,7 @@ def download_video_from_url(
     }
 
     logger.info(f"Downloading video from {url} to {output_path}...")
-    with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-        ydl.download([url])
+    _download_with_bot_bypass(ydl_opts, url)
 
     final_mp4 = f"{out_stem}.mp4"
     if os.path.exists(final_mp4):
