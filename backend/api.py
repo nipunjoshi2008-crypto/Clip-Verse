@@ -623,6 +623,26 @@ async def download_clip_file(clip_id: str):
         filename=download_filename
     )
 
+@router.get("/clips/{clip_id}/stream")
+async def stream_clip_file(clip_id: str):
+    clip = get_clip(clip_id)
+    if not clip:
+        raise HTTPException(status_code=404, detail="Clip not found")
+
+    path = clip.get("rendered_clip_path")
+    if not path or not os.path.exists(path):
+        fallback_path = str(STORAGE_DIR / "clips" / f"{clip_id}.mp4")
+        if os.path.exists(fallback_path):
+            path = fallback_path
+        else:
+            raise HTTPException(status_code=404, detail="Clip media file not found")
+
+    return FileResponse(
+        path=path,
+        media_type="video/mp4",
+        filename=f"clip_{clip_id[:8]}.mp4"
+    )
+
 @router.get("/projects/{project_id}/download-zip")
 async def download_all_clips_zip(project_id: str):
     proj = get_project(project_id)
