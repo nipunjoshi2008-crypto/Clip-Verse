@@ -156,8 +156,12 @@ class ProcessingWorker:
                 raw_audio_temp = str(AUDIO_DIR / f"{project_id}_raw_audio")
                 downloaded_audio = download_audio_head_from_url(source_url, raw_audio_temp, head_seconds=head_sec)
 
-                # Convert to standard 16kHz mono WAV
-                extract_audio(downloaded_audio, audio_path)
+                # Convert to standard 16kHz mono WAV or use audio directly
+                ok = extract_audio(downloaded_audio, audio_path)
+                if not ok or not os.path.exists(audio_path) or os.path.getsize(audio_path) == 0:
+                    import shutil
+                    shutil.copyfile(downloaded_audio, audio_path)
+
                 if os.path.exists(downloaded_audio) and downloaded_audio != audio_path:
                     try: os.remove(downloaded_audio)
                     except Exception: pass
@@ -172,7 +176,11 @@ class ProcessingWorker:
                 try:
                     raw_audio_temp = str(AUDIO_DIR / f"{project_id}_raw_audio")
                     downloaded_audio = download_audio_from_url(source_url, raw_audio_temp)
-                    extract_audio(downloaded_audio, audio_path)
+                    ok = extract_audio(downloaded_audio, audio_path)
+                    if not ok or not os.path.exists(audio_path) or os.path.getsize(audio_path) == 0:
+                        import shutil
+                        shutil.copyfile(downloaded_audio, audio_path)
+
                     if os.path.exists(downloaded_audio) and downloaded_audio != audio_path:
                         try: os.remove(downloaded_audio)
                         except Exception: pass

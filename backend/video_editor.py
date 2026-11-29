@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Dict, Any, List, Optional
 
 from backend.config import CLIPS_DIR, SUBTITLE_DIR, EXPORT_DIR
+from backend.ffmpeg_locator import get_ffmpeg_binary
 from backend.video_engine import (
     probe_video, analyze_speaker_framing, get_hardware_encoder, detect_gaming_layout
 )
@@ -273,10 +274,11 @@ def render_clip(
             filter_complex = f"[0:v]null{sub_filter}"
 
     seek_time = section_start_offset if is_precut_section else start_time
+    ffmpeg_bin = get_ffmpeg_binary()
 
     def build_cmd(encoder_name: str, encoder_flags: List[str]):
         c = [
-            "ffmpeg",
+            ffmpeg_bin,
             "-y",
             "-threads", "0",
         ]
@@ -304,14 +306,22 @@ def render_clip(
     cmd = build_cmd(hw_encoder, hw_flags)
 
     logger.info(f"Rendering clip ({aspect_ratio}, {reframe_strategy}) with [{hw_encoder}] -> {output_path}")
-    res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    try:
+        res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    except FileNotFoundError:
+        logger.error(f"FFmpeg binary not found at '{ffmpeg_bin}'.")
+        return False
 
     # 2. Seamless fallback to CPU libx264 if hardware encoder failed
     if res.returncode != 0 and hw_encoder != "libx264":
         err_msg = res.stderr.decode("utf-8", errors="ignore")
         logger.warning(f"Hardware encoding with {hw_encoder} failed ({err_msg[:120]}). Falling back to CPU libx264...")
         cpu_cmd = build_cmd("libx264", ["-preset", "ultrafast", "-tune", "fastdecode", "-crf", "22"])
-        res = subprocess.run(cpu_cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        try:
+            res = subprocess.run(cpu_cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        except FileNotFoundError:
+            logger.error(f"FFmpeg binary not found at '{ffmpeg_bin}'.")
+            return False
 
     if res.returncode != 0:
         err_msg = res.stderr.decode("utf-8", errors="ignore")

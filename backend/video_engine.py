@@ -4,10 +4,13 @@ import json
 import logging
 import re
 import wave
+import shutil
 from pathlib import Path
 from typing import Dict, Any, List, Optional, Tuple
 import cv2
 import numpy as np
+
+from backend.ffmpeg_locator import get_ffmpeg_binary, get_ffprobe_binary
 
 logger = logging.getLogger("video_engine")
 logging.basicConfig(level=logging.INFO)
@@ -33,9 +36,10 @@ def get_hardware_encoder() -> Tuple[str, List[str]]:
         ("libx264", ["-preset", "ultrafast", "-tune", "fastdecode", "-crf", "22"])
     ]
 
+    ffmpeg_bin = get_ffmpeg_binary()
     for encoder, flags in candidates:
         cmd = [
-            "ffmpeg", "-y", "-loglevel", "error",
+            ffmpeg_bin, "-y", "-loglevel", "error",
             "-f", "lavfi", "-i", "testsrc=duration=0.1:size=64x64:rate=30",
             "-c:v", encoder, "-f", "null", "-"
         ]
@@ -58,8 +62,9 @@ def probe_video(video_path: str) -> Dict[str, Any]:
     if not os.path.exists(video_path):
         raise FileNotFoundError(f"Video file not found: {video_path}")
 
+    ffprobe_bin = get_ffprobe_binary()
     cmd = [
-        "ffprobe",
+        ffprobe_bin,
         "-v", "quiet",
         "-print_format", "json",
         "-show_format",
@@ -67,11 +72,36 @@ def probe_video(video_path: str) -> Dict[str, Any]:
         video_path
     ]
 
-    result = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8")
-    if result.returncode != 0:
-        raise RuntimeError(f"ffprobe failed: {result.stderr}")
+    try:
+        result = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8")
+        if result.returncode != 0:
+            raise RuntimeError(f"ffprobe failed: {result.stderr}")
+        info = json.loads(result.stdout)
+    except Exception as e:
+        logger.warning(f"ffprobe execution failed ({e}), using OpenCV fallback")
+        cap = cv2.VideoCapture(video_path)
+        w = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH) or 1280)
+        h = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT) or 720)
+        fps = float(cap.get(cv2.CAP_PROP_FPS) or 30.0)
+        fc = cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0
+        dur = (fc / fps) if fps > 0 else 0.0
+        cap.release()
+        return {
+            "file_path": video_path,
+            "filename": os.path.basename(video_path),
+            "file_size": os.path.getsize(video_path),
+            "duration": dur,
+            "width": w,
+            "height": h,
+            "fps": round(fps, 2),
+            "bitrate": 0,
+            "video_codec": "h264",
+            "has_audio": True,
+            "audio_codec": "aac",
+            "audio_channels": 2,
+            "audio_sample_rate": 44100
+        }
 
-    info = json.loads(result.stdout)
     format_info = info.get("format", {})
     streams = info.get("streams", [])
 
@@ -112,10 +142,13 @@ def probe_video(video_path: str) -> Dict[str, Any]:
 def extract_audio(video_path: str, output_audio_path: str) -> bool:
     """
     Extract high quality 16kHz mono audio optimized for Whisper and speech recognition.
+    If ffmpeg binary is unavailable or fails, gracefully falls back to direct copy.
     """
     os.makedirs(os.path.dirname(output_audio_path), exist_ok=True)
+    ffmpeg_bin = get_ffmpeg_binary()
+
     cmd = [
-        "ffmpeg",
+        ffmpeg_bin,
         "-y",
         "-threads", "0",
         "-i", video_path,
@@ -126,10 +159,22 @@ def extract_audio(video_path: str, output_audio_path: str) -> bool:
         "-ac", "1",
         output_audio_path
     ]
-    res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-    if res.returncode != 0:
-        logger.error(f"Failed to extract audio: {res.stderr.decode('utf-8', errors='ignore')}")
-        return False
+    try:
+        res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        if res.returncode == 0 and os.path.exists(output_audio_path) and os.path.getsize(output_audio_path) > 0:
+            return True
+        logger.warning(f"FFmpeg extraction returned non-zero code {res.returncode}")
+    except (FileNotFoundError, Exception) as e:
+        logger.warning(f"FFmpeg extraction failed ({e}), checking direct copy fallback...")
+
+    # Fallback: If input is already an audio file or stream, copy directly to output
+    try:
+        if os.path.exists(video_path) and os.path.getsize(video_path) > 0:
+            shutil.copyfile(video_path, output_audio_path)
+            return True
+    except Exception as copy_err:
+        logger.error(f"Fallback audio copy error: {copy_err}")
+
     return os.path.exists(output_audio_path) and os.path.getsize(output_audio_path) > 0
 
 def detect_silence_intervals(audio_path: str, noise_threshold_db: float = -30.0, min_silence_dur: float = 0.4) -> List[Dict[str, float]]:
@@ -139,8 +184,9 @@ def detect_silence_intervals(audio_path: str, noise_threshold_db: float = -30.0,
     """
     if not os.path.exists(audio_path):
         return []
+    ffmpeg_bin = get_ffmpeg_binary()
     cmd = [
-        "ffmpeg", "-hide_banner", "-nostats",
+        ffmpeg_bin, "-hide_banner", "-nostats",
         "-i", audio_path,
         "-af", f"silencedetect=noise={noise_threshold_db}dB:d={min_silence_dur}",
         "-f", "null", "-"
@@ -285,16 +331,21 @@ def detect_scenes_ffmpeg(video_path: str, threshold: float = 0.35, max_scenes: i
     if not video_path or not os.path.exists(video_path):
         return []
 
+    ffmpeg_bin = get_ffmpeg_binary()
     cmd = [
-        "ffmpeg",
+        ffmpeg_bin,
         "-threads", "0",
         "-i", video_path,
         "-filter_complex", f"fps=1,scale=120:68,select='gt(scene,{threshold})',showinfo",
         "-f", "null",
         "-"
     ]
-    res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8")
-    output = res.stderr
+    try:
+        res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8")
+        output = res.stderr
+    except Exception as e:
+        logger.warning(f"Scene detection failed ({e})")
+        return []
 
     cut_timestamps = []
     for line in output.splitlines():
