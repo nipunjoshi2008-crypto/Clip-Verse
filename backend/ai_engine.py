@@ -301,6 +301,85 @@ def generate_hinglish_clip_hook_and_captions(
 
 generate_gemini_oneliner = generate_hinglish_clip_hook_and_captions
 
+def verify_clip_frames_with_gemini(
+    frame_bytes_list: List[bytes],
+    project_title: str = "",
+    category: str = "Highlight Moment",
+    context_document: Optional[str] = None
+) -> Dict[str, Any]:
+    """
+    Multimodal visual verification using Gemini Vision.
+    Ensures the clip has the main streamer/person present and a real exciting/crazy/mystery moment,
+    explicitly REJECTING 'Starting Soon' posters, intro cards, BRB screens, or static waiting screens.
+    Also produces ONE visually-grounded viral one-liner sentence for the clip.
+    """
+    if not frame_bytes_list:
+        return {"is_valid": True, "has_streamer": False, "oneliner": "", "title": "", "reason": "No frames provided"}
+
+    gemini_key = get_setting("gemini_api_key", os.getenv("GEMINI_API_KEY", ""))
+    if not gemini_key:
+        return {"is_valid": True, "has_streamer": False, "oneliner": "", "title": "", "reason": "Gemini key not configured"}
+
+    client = genai.Client(api_key=gemini_key)
+    image_parts = [
+        types.Part.from_bytes(data=b, mime_type="image/jpeg")
+        for b in frame_bytes_list if b
+    ]
+    if not image_parts:
+        return {"is_valid": True, "has_streamer": False, "oneliner": "", "title": "", "reason": "Empty image frames"}
+
+    prompt = (
+        "You are an expert viral YouTube Shorts & Instagram Reels editor reviewing 3 frames sampled from a candidate clip.\n"
+        f"Stream / Video Title: \"{project_title or 'Livestream Highlight'}\"\n"
+        f"Candidate Category: \"{category}\"\n"
+    )
+    if context_document and context_document.strip():
+        prompt += f"Creator Preferences: \"{context_document[:350]}\"\n"
+
+    prompt += (
+        "\nSTRICT QUALITY & CONTENT CHECKLIST:\n"
+        "1. REJECT ('is_valid': false) IMMEDIATELY if ANY of the following apply:\n"
+        "   - Shows a 'STARTING SOON', 'BE RIGHT BACK', 'STREAM ENDING', 'OFFLINE', or countdown timer screen.\n"
+        "   - Shows a static logo poster, title card, thumbnail backdrop, or chat-only waiting screen.\n"
+        "   - No active streamer/person/gameplay/event is happening (just a blank screen or idle loading screen).\n"
+        "2. ACCEPT ('is_valid': true) ONLY IF:\n"
+        "   - The main streamer/host/real person is actively visible (facecam or IRL/podcast person) AND/OR real dynamic gameplay, mystery, reaction, or crazy moment is occurring.\n"
+        "3. 'has_streamer': true if a real streamer facecam or host/person is visible in the frames.\n"
+        "4. 'oneliner': If valid, generate EXACTLY ONE punchy viral Hinglish/English one-liner sentence (6 to 9 words + 1-2 emojis) that specifically matches what is happening visually in these frames! Never output multiple lines.\n"
+        "5. 'title': Short punchy YouTube Shorts title (max 7 words, no hashtags).\n"
+        "6. 'reason': 1 short sentence describing what is visually happening.\n"
+        "Return pure JSON:\n"
+        "{\n"
+        '  "is_valid": true,\n'
+        '  "has_streamer": true,\n'
+        '  "oneliner": "Single viral sentence matching the scene 😱🔥",\n'
+        '  "title": "Short punchy clip title",\n'
+        '  "reason": "Visual summary of the moment"\n'
+        "}"
+    )
+
+    models_to_try = ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-3.1-flash-lite"]
+    for m in models_to_try:
+        try:
+            resp = client.models.generate_content(
+                model=m,
+                contents=image_parts + [prompt],
+                config=types.GenerateContentConfig(response_mime_type="application/json")
+            )
+            data = json.loads(resp.text)
+            if isinstance(data, dict):
+                return {
+                    "is_valid": bool(data.get("is_valid", data.get("is_valid_moment", True))),
+                    "has_streamer": bool(data.get("has_streamer", False)),
+                    "oneliner": str(data.get("oneliner") or "").strip(),
+                    "title": str(data.get("title") or "").strip(),
+                    "reason": str(data.get("reason") or "").strip()
+                }
+        except Exception as e:
+            logger.warning(f"Gemini Vision verification failed on {m}: {e}")
+
+    return {"is_valid": True, "has_streamer": False, "oneliner": "", "title": "", "reason": "Fallback pass"}
+
 def transcribe_audio(audio_path: str, total_duration: float) -> Dict[str, Any]:
     provider = get_active_provider()
     gemini_key = get_setting("gemini_api_key", os.getenv("GEMINI_API_KEY", ""))

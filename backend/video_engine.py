@@ -410,7 +410,7 @@ def detect_gaming_layout(video_path: str, num_samples: int = 12) -> Dict[str, An
         return default_res
 
     sample_indices = np.linspace(int(total_frames * 0.05), int(total_frames * 0.95), num_samples).astype(int)
-    detected_faces = []
+    all_detected_faces = []  # (frame_idx, norm_cx, norm_cy, fx, fy, fw, fh, area_ratio)
 
     for f_idx in sample_indices:
         cap.set(cv2.CAP_PROP_POS_FRAMES, int(f_idx))
@@ -423,49 +423,59 @@ def detect_gaming_layout(video_path: str, num_samples: int = 12) -> Dict[str, An
         _, faces = detector.detect(small)
 
         if faces is not None and len(faces) > 0:
-            # Map best face coordinates back to original frame
-            best = max(faces, key=lambda f: f[2] * f[3])
-            fx = (best[0] / 320.0) * src_w
-            fy = (best[1] / 320.0) * src_h
-            fw = (best[2] / 320.0) * src_w
-            fh = (best[3] / 320.0) * src_h
-            detected_faces.append((fx, fy, fw, fh))
+            for f in faces:
+                fx = (f[0] / 320.0) * src_w
+                fy = (f[1] / 320.0) * src_h
+                fw = (f[2] / 320.0) * src_w
+                fh = (f[3] / 320.0) * src_h
+                area_ratio = (fw * fh) / (src_w * src_h)
+                norm_cx = (fx + fw / 2.0) / src_w
+                norm_cy = (fy + fh / 2.0) / src_h
+                all_detected_faces.append((int(f_idx), norm_cx, norm_cy, fx, fy, fw, fh, area_ratio))
 
     cap.release()
 
-    # Check if face was detected in at least 25% of samples
-    if len(detected_faces) < max(2, int(num_samples * 0.25)):
+    if not all_detected_faces:
         return default_res
 
-    # Average face dimensions and position
-    avg_fx = float(np.median([f[0] for f in detected_faces]))
-    avg_fy = float(np.median([f[1] for f in detected_faces]))
-    avg_fw = float(np.median([f[2] for f in detected_faces]))
-    avg_fh = float(np.median([f[3] for f in detected_faces]))
+    # Look for a stationary gaming facecam cluster (small-to-medium face near an edge or corner across frames)
+    edge_faces = [
+        face for face in all_detected_faces
+        if (0.0015 <= face[7] <= 0.18) and ((face[1] < 0.35 or face[1] > 0.65) or (face[2] < 0.35 or face[2] > 0.65))
+    ]
 
-    face_area_ratio = (avg_fw * avg_fh) / (src_w * src_h)
-    norm_cx = (avg_fx + avg_fw / 2.0) / src_w
-    norm_cy = (avg_fy + avg_fh / 2.0) / src_h
+    best_cluster: List[Tuple[int, float, float, float, float, float, float, float]] = []
+    for seed in edge_faces:
+        cluster = [
+            cand for cand in edge_faces
+            if abs(cand[1] - seed[1]) <= 0.08 and abs(cand[2] - seed[2]) <= 0.08
+        ]
+        # Deduplicate by frame index so one frame only counts once
+        seen_frames = set()
+        unique_cluster = []
+        for c in cluster:
+            if c[0] not in seen_frames:
+                seen_frames.add(c[0])
+                unique_cluster.append(c)
+        if len(unique_cluster) > len(best_cluster):
+            best_cluster = unique_cluster
 
-    # Gaming Facecam Heuristic:
-    # 1. Face occupies small webcam area (<18% of frame)
-    # 2. Face is in a corner or edge quadrant (not dead center full-screen)
-    is_corner_or_edge = (norm_cx < 0.40 or norm_cx > 0.60) or (norm_cy < 0.40 or norm_cy > 0.60)
-    is_webcam_size = 0.01 <= face_area_ratio <= 0.18
+    min_hits = max(2, int(num_samples * 0.25))
+    if len(best_cluster) >= min_hits:
+        avg_fx = float(np.median([f[3] for f in best_cluster]))
+        avg_fy = float(np.median([f[4] for f in best_cluster]))
+        avg_fw = float(np.median([f[5] for f in best_cluster]))
+        avg_fh = float(np.median([f[6] for f in best_cluster]))
 
-    if is_webcam_size and is_corner_or_edge:
-        # Detected gaming facecam!
-        # Expand around face to capture the full webcam box
-        cam_w = int(avg_fw * 2.3)
-        cam_h = int(avg_fh * 2.3)
+        # Expand cleanly around the stationary webcam overlay (min ~20% width for crisp top 50% framing)
+        cam_w = max(int(avg_fw * 3.6), int(src_w * 0.20))
+        cam_h = max(int(avg_fh * 2.8), int(cam_w / 1.125))
         cam_cx = int(avg_fx + avg_fw / 2.0)
-        cam_cy = int(avg_fy + avg_fh / 2.0)
+        cam_cy = int(avg_fy + avg_fh * 0.65)
 
-        # Snap to frame boundaries
         cam_x = max(0, min(src_w - cam_w, cam_cx - cam_w // 2))
         cam_y = max(0, min(src_h - cam_h, cam_cy - cam_h // 2))
 
-        # Gameplay Crop: Main action area scaled to 1080x960 (ratio 1.125:1)
         game_h = src_h
         game_w = int(src_h * (1080.0 / 960.0))
         if game_w > src_w:
@@ -475,8 +485,8 @@ def detect_gaming_layout(video_path: str, num_samples: int = 12) -> Dict[str, An
         game_x = max(0, (src_w - game_w) // 2)
         game_y = max(0, (src_h - game_h) // 2)
 
-        confidence = round(min(0.98, 0.70 + (len(detected_faces) / num_samples) * 0.28), 2)
-        logger.info(f"Gaming Facecam detected (confidence {confidence}): CamCrop=({cam_x},{cam_y},{cam_w},{cam_h}), GameCrop=({game_x},{game_y},{game_w},{game_h})")
+        confidence = round(min(0.98, 0.72 + (len(best_cluster) / num_samples) * 0.26), 2)
+        logger.info(f"Gaming Facecam detected (confidence {confidence}, hits={len(best_cluster)}/{num_samples}): CamCrop=({cam_x},{cam_y},{cam_w},{cam_h}), GameCrop=({game_x},{game_y},{game_w},{game_h})")
 
         return {
             "is_gaming_split": True,
@@ -485,8 +495,10 @@ def detect_gaming_layout(video_path: str, num_samples: int = 12) -> Dict[str, An
             "game_crop": {"x": game_x, "y": game_y, "w": game_w, "h": game_h},
             "layout": "split_screen_gaming"
         }
-    elif face_area_ratio > 0.18:
-        # Full-screen talking head / interview / podcast
+
+    # Check for full-screen talking head / IRL streamer
+    large_faces = [f for f in all_detected_faces if f[7] > 0.08]
+    if len(large_faces) >= min_hits:
         return {
             "is_gaming_split": False,
             "confidence": 0.85,
@@ -494,8 +506,78 @@ def detect_gaming_layout(video_path: str, num_samples: int = 12) -> Dict[str, An
             "game_crop": None,
             "layout": "speaker_tracking"
         }
-    else:
-        return default_res
+
+    return default_res
+
+def sample_section_visuals(
+    video_path: str,
+    start_time: float = 0.0,
+    end_time: Optional[float] = None,
+    num_vision_frames: int = 3
+) -> Dict[str, Any]:
+    """
+    Fast visual inspection of a video file or time window:
+    - Counts frames where a human face is detected (YuNet)
+    - Computes visual motion intensity across sampled frames (detects static Starting Soon posters)
+    - Extracts JPEG bytes of evenly spaced frames for Gemini Vision verification.
+    """
+    res = {"face_hits": 0, "avg_motion": 0.0, "frame_bytes": [], "samples": 0}
+    if not video_path or not os.path.exists(video_path):
+        return res
+
+    cap = cv2.VideoCapture(video_path)
+    if not cap.isOpened():
+        return res
+
+    fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
+    total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0)
+    total_dur = (total_frames / fps) if (fps > 0 and total_frames > 0) else 30.0
+
+    t0 = max(0.0, start_time)
+    t1 = min(total_dur, end_time) if (end_time is not None and end_time > t0) else total_dur
+    span = max(1.0, t1 - t0)
+
+    detector = get_face_detector()
+    sample_fracs = [0.15, 0.35, 0.50, 0.70, 0.88]
+    vision_indices = {0, 2, 4}  # 3 spaced frames for Gemini Vision
+
+    prev_gray = None
+    motion_scores = []
+
+    try:
+        for i, frac in enumerate(sample_fracs):
+            target_ms = (t0 + span * frac) * 1000.0
+            cap.set(cv2.CAP_PROP_POS_MSEC, target_ms)
+            ret, frame = cap.read()
+            if not ret or frame is None:
+                continue
+
+            res["samples"] += 1
+            gray_small = cv2.cvtColor(cv2.resize(frame, (160, 90)), cv2.COLOR_BGR2GRAY)
+            if prev_gray is not None:
+                diff = float(np.mean(cv2.absdiff(prev_gray, gray_small)))
+                motion_scores.append(min(100.0, (diff / 35.0) * 100.0))
+            prev_gray = gray_small
+
+            if detector is not None:
+                small_face = cv2.resize(frame, (320, 320))
+                detector.setInputSize((320, 320))
+                _, faces = detector.detect(small_face)
+                if faces is not None and len(faces) > 0:
+                    res["face_hits"] += 1
+
+            if i in vision_indices and len(res["frame_bytes"]) < num_vision_frames:
+                vis_small = cv2.resize(frame, (640, 360))
+                ok, buf = cv2.imencode(".jpg", vis_small, [int(cv2.IMWRITE_JPEG_QUALITY), 80])
+                if ok:
+                    res["frame_bytes"].append(buf.tobytes())
+    except Exception as e:
+        logger.warning(f"Visual sampling error: {e}")
+    finally:
+        cap.release()
+
+    res["avg_motion"] = round(sum(motion_scores) / max(1, len(motion_scores)), 2) if motion_scores else 0.0
+    return res
 
 def analyze_speaker_framing(video_path: str, start_time: float, end_time: float, num_samples: int = 15) -> float:
     """

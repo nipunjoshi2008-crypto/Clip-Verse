@@ -235,12 +235,12 @@ def _fetch_fallback_youtube_metadata(url: str) -> Optional[Dict[str, Any]]:
 
 def fetch_video_info(url: str) -> Dict[str, Any]:
     """
-    Extract metadata (title, duration, thumbnail, uploader, is_live) from a YouTube or video URL
+    Extract metadata (title, duration, thumbnail, uploader, is_live, heatmap_peaks) from a YouTube or video URL
     without downloading the media stream. Cached for instant 0ms responses on repeat requests.
     Includes automated fallback against YouTube bot detection challenges.
     """
     _load_cache()
-    if url in _METADATA_CACHE:
+    if url in _METADATA_CACHE and "heatmap_peaks" in _METADATA_CACHE[url]:
         return _METADATA_CACHE[url]
 
     ydl_opts = {
@@ -255,6 +255,7 @@ def fetch_video_info(url: str) -> Dict[str, Any]:
         fb_meta = _fetch_fallback_youtube_metadata(url)
         if fb_meta:
             logger.info(f"Successfully resolved {url} metadata via bulletproof oEmbed fallback")
+            fb_meta.setdefault("heatmap_peaks", [])
             _METADATA_CACHE[url] = fb_meta
             _save_cache()
             return fb_meta
@@ -263,6 +264,7 @@ def fetch_video_info(url: str) -> Dict[str, Any]:
         # Final attempt via oEmbed if non-empty
         fb_meta = _fetch_fallback_youtube_metadata(url)
         if fb_meta:
+            fb_meta.setdefault("heatmap_peaks", [])
             _METADATA_CACHE[url] = fb_meta
             _save_cache()
             return fb_meta
@@ -282,6 +284,33 @@ def fetch_video_info(url: str) -> Dict[str, Any]:
     duration = float(info.get("duration", 0.0) or 0.0)
     is_live = bool(info.get("is_live") or info.get("was_live") or info.get("live_status") == "is_live")
 
+    # Extract YouTube Most Replayed heatmap peaks (excluding intro poster windows)
+    heatmap_peaks: List[Dict[str, float]] = []
+    raw_heatmap = info.get("heatmap") or []
+    if raw_heatmap and isinstance(raw_heatmap, list):
+        intro_cutoff = min(150.0, duration * 0.04) if duration > 300.0 else (15.0 if duration > 90.0 else 0.0)
+        filtered = [
+            {
+                "start_time": float(h.get("start_time", 0.0)),
+                "end_time": float(h.get("end_time", 0.0)),
+                "value": float(h.get("value", 0.0)),
+            }
+            for h in raw_heatmap
+            if float(h.get("start_time", 0.0)) >= intro_cutoff and float(h.get("end_time", 0.0)) > float(h.get("start_time", 0.0))
+        ]
+        if not filtered:
+            filtered = [
+                {
+                    "start_time": float(h.get("start_time", 0.0)),
+                    "end_time": float(h.get("end_time", 0.0)),
+                    "value": float(h.get("value", 0.0)),
+                }
+                for h in raw_heatmap
+                if float(h.get("end_time", 0.0)) > float(h.get("start_time", 0.0))
+            ]
+        filtered.sort(key=lambda x: x["value"], reverse=True)
+        heatmap_peaks = filtered[:12]
+
     meta = {
         "url": url,
         "title": info.get("title", "Untitled Video"),
@@ -294,7 +323,8 @@ def fetch_video_info(url: str) -> Dict[str, Any]:
         "webpage_url": info.get("webpage_url", url),
         "width": int(info.get("width", 1280) or 1280),
         "height": int(info.get("height", 720) or 720),
-        "fps": float(info.get("fps", 30.0) or 30.0)
+        "fps": float(info.get("fps", 30.0) or 30.0),
+        "heatmap_peaks": heatmap_peaks,
     }
     _METADATA_CACHE[url] = meta
     _save_cache()
@@ -304,21 +334,23 @@ def download_audio_head_from_url(
     url: str, 
     output_path: str, 
     head_seconds: float = 600.0,
-    progress_callback: Optional[Callable[[float, str], None]] = None
+    progress_callback: Optional[Callable[[float, str], None]] = None,
+    start_seconds: float = 0.0
 ) -> str:
     """
-    Ultra-fast progressive audio head retrieval (e.g. initial 5-10 minutes, ~1.5MB).
-    Downloads in 500-1500ms, enabling sub-second candidate moment identification
-    without waiting for hours of audio.
+    Ultra-fast progressive audio window retrieval (e.g. a 60s window starting at start_seconds).
+    Downloads in 500-1500ms, enabling instant candidate moment identification
+    at any timestamp without waiting for hours of audio.
     """
     os.makedirs(os.path.dirname(output_path), exist_ok=True)
     out_stem = str(Path(output_path).with_suffix(""))
+    end_seconds = start_seconds + head_seconds
 
     ydl_opts = {
         **FAST_YDL_COMMON,
         "format": "ba/b",
         "outtmpl": f"{out_stem}.%(ext)s",
-        "download_ranges": download_range_func(None, [(0.0, head_seconds)]),
+        "download_ranges": download_range_func(None, [(start_seconds, end_seconds)]),
         "force_keyframes_at_cuts": False
     }
 

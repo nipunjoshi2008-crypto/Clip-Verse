@@ -21,13 +21,16 @@ from backend.db import (
 from backend.video_engine import (
     probe_video, extract_audio, detect_scenes_ffmpeg,
     analyze_audio_energy, analyze_visual_motion, detect_gaming_layout,
-    get_hardware_encoder
+    get_hardware_encoder, sample_section_visuals
 )
 from backend.url_downloader import (
     download_video_from_url, download_audio_from_url, download_audio_head_from_url,
     download_clip_section_from_url, fetch_video_info
 )
-from backend.ai_engine import transcribe_audio, generate_hinglish_clip_hook_and_captions
+from backend.ai_engine import (
+    transcribe_audio, generate_hinglish_clip_hook_and_captions,
+    verify_clip_frames_with_gemini
+)
 from backend.clip_selector import select_best_clips, find_instant_first_candidate
 from backend.video_editor import generate_ass_subtitles, render_clip
 
@@ -163,17 +166,18 @@ class ProcessingWorker:
 
         gaming_layout = {"is_gaming_split": False, "confidence": 0.0, "layout": "blur_background"}
 
-        # STAGE 0: Fast Metadata Inspection & Stream Preparation
+        # STAGE 0: Fast Metadata Inspection & Smart Stream/Local Preparation
+        first_candidate: Optional[Dict[str, Any]] = None
         if has_stream_source:
             if is_cancelled(project_id): return
             broadcast_progress(
                 project_id, "processing", "downloading", 5.0, 
-                "Connecting to stream: Inspecting metadata and fast audio track...",
+                "Connecting to stream: Inspecting YouTube replay heatmap & metadata...",
                 extra={"active_tasks": {"ingest": "running", "audio": "pending", "visual": "pending", "render": "pending"}}
             )
 
             try:
-                # 1. Fetch metadata (instant via cache or lightweight probe)
+                # 1. Fetch metadata including Most Replayed heatmap peaks
                 meta = fetch_video_info(source_url)
                 duration = float(meta.get("duration", 0.0) or 0.0)
                 width = int(meta.get("width", 1280) or 1280)
@@ -181,28 +185,164 @@ class ProcessingWorker:
                 fps = float(meta.get("fps", 30.0) or 30.0)
                 update_project_metadata(project_id, duration, width, height, fps)
 
-                # 2. Fast Audio Head Ingestion (retrieve initial 75s in ~5-10s for instant highlight detection)
-                head_sec = min(75.0, duration) if duration > 0 else 75.0
-                raw_audio_temp = str(AUDIO_DIR / f"{project_id}_raw_audio")
-                downloaded_audio = download_audio_head_from_url(source_url, raw_audio_temp, head_seconds=head_sec)
+                if duration <= 0:
+                    broadcast_progress(project_id, "failed", "error", 0.0, "Video duration is 0 or unreadable.")
+                    return
 
-                # Convert to standard 16kHz mono WAV or use audio directly
-                ok = extract_audio(downloaded_audio, audio_path)
-                if not ok or not os.path.exists(audio_path) or os.path.getsize(audio_path) == 0:
-                    import shutil
-                    shutil.copyfile(downloaded_audio, audio_path)
+                # 2. Build smart candidate windows (prioritize YouTube replay heatmap peaks, NEVER blind intro 0s)
+                heatmap_peaks = meta.get("heatmap_peaks") or []
+                candidate_windows: List[Dict[str, float]] = []
+                if heatmap_peaks:
+                    for peak in heatmap_peaks[:5]:
+                        p_start = float(peak.get("start_time", 0.0))
+                        w_len = min(60.0, max(20.0, duration - p_start))
+                        w_start = max(0.0, min(max(0.0, duration - w_len), p_start + 10.0))
+                        candidate_windows.append({"start": w_start, "length": w_len, "heatmap": float(peak.get("value", 0.8))})
 
-                if os.path.exists(downloaded_audio) and downloaded_audio != audio_path:
-                    try: os.remove(downloaded_audio)
-                    except Exception: pass
+                if not candidate_windows:
+                    if duration > 300.0:
+                        intro_skip = min(180.0, max(90.0, duration * 0.06))
+                        for frac in [0.22, 0.45, 0.68, 0.12]:
+                            w_start = max(intro_skip, min(duration - 65.0, duration * frac))
+                            candidate_windows.append({"start": w_start, "length": 60.0, "heatmap": 0.5})
+                    else:
+                        start_offset = min(8.0, duration * 0.05) if duration > 90.0 else 0.0
+                        w_len = min(75.0, max(15.0, duration - start_offset))
+                        candidate_windows.append({"start": start_offset, "length": w_len, "heatmap": 0.5})
 
                 broadcast_progress(
-                    project_id, "processing", "downloading", 15.0, 
-                    "Audio stream head loaded! Identifying instant candidate #1...",
-                    extra={"active_tasks": {"ingest": "done", "audio": "running", "visual": "pending", "render": "pending"}}
+                    project_id, "processing", "downloading", 12.0, 
+                    f"Scanning top {len(candidate_windows)} peak replay zones for streamer & crazy moment...",
+                    extra={"active_tasks": {"ingest": "done", "audio": "running", "visual": "running", "render": "pending"}}
+                )
+
+                fallback_cand = None
+                fallback_sec_path = None
+
+                for idx, win in enumerate(candidate_windows):
+                    if is_cancelled(project_id): return
+                    w_start = win["start"]
+                    w_len = win["length"]
+
+                    # Fetch audio slice for this candidate window
+                    win_raw_audio = str(AUDIO_DIR / f"{project_id}_win_{idx}")
+                    win_wav_audio = str(AUDIO_DIR / f"{project_id}_win_{idx}.wav")
+                    try:
+                        dl_aud = download_audio_head_from_url(
+                            source_url, win_raw_audio, head_seconds=w_len, start_seconds=w_start
+                        )
+                        ok = extract_audio(dl_aud, win_wav_audio)
+                        if not ok or not os.path.exists(win_wav_audio) or os.path.getsize(win_wav_audio) == 0:
+                            import shutil
+                            shutil.copyfile(dl_aud, win_wav_audio)
+                        if os.path.exists(dl_aud) and dl_aud != win_wav_audio:
+                            try: os.remove(dl_aud)
+                            except Exception: pass
+                    except Exception as aud_err:
+                        logger.warning(f"Audio window {idx} ({w_start:.1f}s) failed: {aud_err}")
+                        continue
+
+                    win_energy = analyze_audio_energy(win_wav_audio)
+                    cand = find_instant_first_candidate(
+                        audio_path=win_wav_audio,
+                        duration=w_len,
+                        audio_energy=win_energy,
+                        gaming_layout=gaming_layout,
+                        context_document=doc_text
+                    )
+                    # Copy window wav to main audio_path if needed downstream
+                    if not os.path.exists(audio_path):
+                        try:
+                            import shutil
+                            shutil.copyfile(win_wav_audio, audio_path)
+                        except Exception:
+                            pass
+                    try: os.remove(win_wav_audio)
+                    except Exception: pass
+
+                    # Offset local window timestamps to global stream timestamps
+                    cand["start_time"] = round(w_start + float(cand["start_time"]), 2)
+                    cand["end_time"] = round(min(duration, w_start + float(cand["end_time"])), 2)
+                    cand["duration"] = round(max(10.0, cand["end_time"] - cand["start_time"]), 2)
+
+                    # Download short video section & visually verify streamer + real crazy/mystery action
+                    sec_verify_path = str(UPLOAD_DIR / f"{project_id}_verify_{idx}.mp4")
+                    try:
+                        sec_file = download_clip_section_from_url(
+                            source_url, cand["start_time"], cand["end_time"], sec_verify_path
+                        )
+                    except Exception as sec_err:
+                        logger.warning(f"Video section download {idx} failed: {sec_err}")
+                        continue
+
+                    vis = sample_section_visuals(sec_file)
+                    is_static_card = (vis["avg_motion"] < 2.5 and vis["face_hits"] == 0)
+
+                    g_check = verify_clip_frames_with_gemini(
+                        vis["frame_bytes"],
+                        project_title=proj.get("title", ""),
+                        category=cand.get("category", "Highlight Moment"),
+                        context_document=doc_text
+                    )
+                    logger.info(
+                        f"Candidate #{idx+1} @{cand['start_time']:.1f}s: faces={vis['face_hits']}/{vis['samples']}, "
+                        f"motion={vis['avg_motion']}, gemini_valid={g_check.get('is_valid')}, "
+                        f"has_streamer={g_check.get('has_streamer')}, reason={g_check.get('reason')}"
+                    )
+
+                    if g_check.get("oneliner"):
+                        cand["hook"] = g_check["oneliner"]
+                        cand["_verified_oneliner"] = g_check["oneliner"]
+                    if g_check.get("title"):
+                        cand["title"] = g_check["title"]
+                    if g_check.get("reason"):
+                        cand["reason"] = g_check["reason"]
+
+                    is_good_visual = (not is_static_card) and bool(g_check.get("is_valid", True))
+                    has_human_or_action = (vis["face_hits"] > 0 or bool(g_check.get("has_streamer")))
+
+                    if is_good_visual and (has_human_or_action or vis["avg_motion"] >= 10.0):
+                        cand["_precut_video_path"] = sec_file
+                        first_candidate = cand
+                        # Detect live gaming facecam layout right on the verified clip section!
+                        try:
+                            gaming_layout = detect_gaming_layout(sec_file, num_samples=6)
+                            update_project_gaming_layout(project_id, gaming_layout)
+                        except Exception as gl_err:
+                            logger.warning(f"Verified section gaming layout probe: {gl_err}")
+                        if fallback_sec_path and os.path.exists(fallback_sec_path) and fallback_sec_path != sec_file:
+                            try: os.remove(fallback_sec_path)
+                            except Exception: pass
+                        break
+                    else:
+                        if fallback_cand is None and not is_static_card:
+                            fallback_cand = cand
+                            fallback_sec_path = sec_file
+                            cand["_precut_video_path"] = sec_file
+                        else:
+                            if os.path.exists(sec_file):
+                                try: os.remove(sec_file)
+                                except Exception: pass
+
+                if first_candidate is None and fallback_cand is not None:
+                    first_candidate = fallback_cand
+                    if fallback_sec_path and os.path.exists(fallback_sec_path):
+                        try:
+                            gaming_layout = detect_gaming_layout(fallback_sec_path, num_samples=6)
+                            update_project_gaming_layout(project_id, gaming_layout)
+                        except Exception:
+                            pass
+
+                if first_candidate is None:
+                    raise RuntimeError("Could not verify a valid non-intro clip section from stream")
+
+                broadcast_progress(
+                    project_id, "processing", "downloading", 18.0, 
+                    f"Verified highlight with streamer/action at {int(first_candidate['start_time']//60):02d}:{int(first_candidate['start_time']%60):02d}!",
+                    extra={"active_tasks": {"ingest": "done", "audio": "done", "visual": "running", "render": "pending"}}
                 )
             except Exception as stream_err:
-                logger.warning(f"Fast stream audio head failed ({stream_err}), falling back to direct audio track...")
+                logger.warning(f"Smart stream discovery error ({stream_err}), falling back to audio track...")
                 try:
                     raw_audio_temp = str(AUDIO_DIR / f"{project_id}_raw_audio")
                     downloaded_audio = download_audio_from_url(source_url, raw_audio_temp)
@@ -244,7 +384,7 @@ class ProcessingWorker:
             broadcast_progress(project_id, "failed", "error", 0.0, "Video duration is 0 or unreadable.")
             return
 
-        # Determine gaming facecam layout
+        # Determine gaming facecam layout (for local videos if not already computed on stream section)
         if not has_stream_source and os.path.exists(video_path):
             try:
                 gaming_layout = detect_gaming_layout(video_path, num_samples=6)
@@ -268,14 +408,34 @@ class ProcessingWorker:
         # ---------------------------------------------------------------------
         # FAST-PATH: Instant Candidate #1 Detection & Priority Rendering
         # ---------------------------------------------------------------------
-        audio_energy = analyze_audio_energy(audio_path)
-        first_candidate = find_instant_first_candidate(
-            audio_path=audio_path,
-            duration=duration,
-            audio_energy=audio_energy,
-            gaming_layout=gaming_layout,
-            context_document=doc_text
-        )
+        if first_candidate is None:
+            audio_energy = analyze_audio_energy(audio_path)
+            first_candidate = find_instant_first_candidate(
+                audio_path=audio_path,
+                duration=duration,
+                audio_energy=audio_energy,
+                gaming_layout=gaming_layout,
+                context_document=doc_text
+            )
+            if not has_stream_source and os.path.exists(video_path):
+                vis = sample_section_visuals(
+                    video_path,
+                    start_time=first_candidate["start_time"],
+                    end_time=first_candidate["end_time"]
+                )
+                g_check = verify_clip_frames_with_gemini(
+                    vis["frame_bytes"],
+                    project_title=proj.get("title", ""),
+                    category=first_candidate.get("category", "Highlight Moment"),
+                    context_document=doc_text
+                )
+                if g_check.get("oneliner"):
+                    first_candidate["hook"] = g_check["oneliner"]
+                    first_candidate["_verified_oneliner"] = g_check["oneliner"]
+                if g_check.get("title"):
+                    first_candidate["title"] = g_check["title"]
+                if g_check.get("reason"):
+                    first_candidate["reason"] = g_check["reason"]
 
         rendered_clips_map: Dict[str, Dict[str, Any]] = {}
         render_lock = threading.Lock()
@@ -287,14 +447,19 @@ class ProcessingWorker:
             sub_filename = f"{clip_id}.ass"
             sub_path = str(SUBTITLE_DIR / sub_filename)
 
-            # Generate punchy viral one-liner via Gemini (strictly ONE sentence on video)
-            hinglish_meta = generate_hinglish_clip_hook_and_captions(
-                clip=clip,
-                project_title=proj.get("title", ""),
-                context_document=doc_text,
-                existing_transcript_segments=segments_for_sub
-            )
-            oneliner_text = hinglish_meta.get("oneliner") or hinglish_meta.get("hook_banner") or clip.get("hook", "")
+            # Use visually-grounded single Gemini one-liner if already verified, otherwise generate
+            verified_oneliner = clip.pop("_verified_oneliner", None)
+            if verified_oneliner:
+                oneliner_text = verified_oneliner
+            else:
+                hinglish_meta = generate_hinglish_clip_hook_and_captions(
+                    clip=clip,
+                    project_title=proj.get("title", ""),
+                    context_document=doc_text,
+                    existing_transcript_segments=segments_for_sub
+                )
+                oneliner_text = hinglish_meta.get("oneliner") or hinglish_meta.get("hook_banner") or clip.get("hook", "")
+
             hook_text = oneliner_text
             clip["hook"] = oneliner_text
 
@@ -315,7 +480,12 @@ class ProcessingWorker:
             is_precut = False
             temp_section_to_clean = None
 
-            if has_stream_source:
+            precut_verified = clip.pop("_precut_video_path", None)
+            if precut_verified and os.path.exists(precut_verified):
+                render_video_input = precut_verified
+                is_precut = True
+                temp_section_to_clean = precut_verified
+            elif has_stream_source:
                 temp_section_path = str(UPLOAD_DIR / f"{clip_id}_section.mp4")
                 try:
                     download_clip_section_from_url(
