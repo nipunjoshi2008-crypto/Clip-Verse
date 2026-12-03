@@ -168,6 +168,9 @@ class ProcessingWorker:
 
         # STAGE 0: Fast Metadata Inspection & Smart Stream/Local Preparation
         first_candidate: Optional[Dict[str, Any]] = None
+        audio_energy: Optional[Dict[str, Any]] = None
+        candidate_windows: List[Dict[str, float]] = []
+        used_window_starts: set = set()
         if has_stream_source:
             if is_cancelled(project_id): return
             broadcast_progress(
@@ -191,38 +194,47 @@ class ProcessingWorker:
 
                 # 2. Build smart candidate windows (prioritize YouTube replay heatmap peaks, NEVER blind intro 0s)
                 heatmap_peaks = meta.get("heatmap_peaks") or []
-                candidate_windows: List[Dict[str, float]] = []
+                max_needed_windows = max(6, target_clips + 5)
                 if heatmap_peaks:
-                    for peak in heatmap_peaks[:5]:
+                    for peak in heatmap_peaks:
                         p_start = float(peak.get("start_time", 0.0))
                         w_len = min(60.0, max(20.0, duration - p_start))
                         w_start = max(0.0, min(max(0.0, duration - w_len), p_start + 10.0))
-                        candidate_windows.append({"start": w_start, "length": w_len, "heatmap": float(peak.get("value", 0.8))})
+                        if all(abs(w_start - existing["start"]) >= 60.0 for existing in candidate_windows):
+                            candidate_windows.append({"start": w_start, "length": w_len, "heatmap": float(peak.get("value", 0.8))})
+                        if len(candidate_windows) >= max_needed_windows:
+                            break
+
+                # Supplement with distributed non-intro windows if needed for multi-clip extraction
+                if len(candidate_windows) < max_needed_windows and duration > 300.0:
+                    intro_skip = min(180.0, max(90.0, duration * 0.06))
+                    step_fracs = [0.12, 0.20, 0.28, 0.36, 0.45, 0.54, 0.62, 0.70, 0.78, 0.85, 0.92, 0.16, 0.32, 0.49, 0.66, 0.82]
+                    for frac in step_fracs:
+                        w_start = max(intro_skip, min(duration - 65.0, duration * frac))
+                        if all(abs(w_start - existing["start"]) >= 60.0 for existing in candidate_windows):
+                            candidate_windows.append({"start": w_start, "length": 60.0, "heatmap": 0.5})
+                        if len(candidate_windows) >= max_needed_windows:
+                            break
 
                 if not candidate_windows:
-                    if duration > 300.0:
-                        intro_skip = min(180.0, max(90.0, duration * 0.06))
-                        for frac in [0.22, 0.45, 0.68, 0.12]:
-                            w_start = max(intro_skip, min(duration - 65.0, duration * frac))
-                            candidate_windows.append({"start": w_start, "length": 60.0, "heatmap": 0.5})
-                    else:
-                        start_offset = min(8.0, duration * 0.05) if duration > 90.0 else 0.0
-                        w_len = min(75.0, max(15.0, duration - start_offset))
-                        candidate_windows.append({"start": start_offset, "length": w_len, "heatmap": 0.5})
+                    start_offset = min(8.0, duration * 0.05) if duration > 90.0 else 0.0
+                    w_len = min(75.0, max(15.0, duration - start_offset))
+                    candidate_windows.append({"start": start_offset, "length": w_len, "heatmap": 0.5})
 
                 broadcast_progress(
                     project_id, "processing", "downloading", 12.0, 
-                    f"Scanning top {len(candidate_windows)} peak replay zones for streamer & crazy moment...",
+                    f"Scanning {len(candidate_windows)} peak replay zones for streamer & crazy moments...",
                     extra={"active_tasks": {"ingest": "done", "audio": "running", "visual": "running", "render": "pending"}}
                 )
 
                 fallback_cand = None
                 fallback_sec_path = None
 
-                for idx, win in enumerate(candidate_windows):
+                for idx, win in enumerate(candidate_windows[:5]):
                     if is_cancelled(project_id): return
                     w_start = win["start"]
                     w_len = win["length"]
+                    used_window_starts.add(w_start)
 
                     # Fetch audio slice for this candidate window
                     win_raw_audio = str(AUDIO_DIR / f"{project_id}_win_{idx}")
@@ -614,6 +626,120 @@ class ProcessingWorker:
             }
         )
 
+        # Smart Stream Multi-Clip Discovery (for long streams/VODs with heatmap/distributed windows)
+        if has_stream_source and candidate_windows:
+            picked_starts = [first_candidate["start_time"]]
+            remaining_windows = [w for w in candidate_windows if w["start"] not in used_window_starts]
+
+            # Ensure we have plenty of diverse windows beyond what was probed for clip #1
+            if len(remaining_windows) < (target_clips + 3) and duration > 300.0:
+                intro_skip = min(180.0, max(90.0, duration * 0.06))
+                extra_fracs = [0.08, 0.14, 0.21, 0.27, 0.34, 0.41, 0.48, 0.55, 0.62, 0.69, 0.76, 0.83, 0.90, 0.95]
+                for frac in extra_fracs:
+                    w_s = max(intro_skip, min(duration - 65.0, duration * frac))
+                    if all(abs(w_s - ex["start"]) >= 60.0 for ex in candidate_windows) and w_s not in used_window_starts:
+                        w_obj = {"start": w_s, "length": 60.0, "heatmap": 0.5}
+                        candidate_windows.append(w_obj)
+                        remaining_windows.append(w_obj)
+
+            for w_idx, win in enumerate(remaining_windows):
+                if is_cancelled(project_id) or len(rendered_clips_map) >= target_clips:
+                    break
+                w_start = win["start"]
+                w_len = win["length"]
+                if any(abs(w_start - ps) < 45.0 for ps in picked_starts):
+                    continue
+
+                raw_aud = str(AUDIO_DIR / f"{project_id}_bg_win_{w_idx}")
+                wav_aud = str(AUDIO_DIR / f"{project_id}_bg_win_{w_idx}.wav")
+                try:
+                    dl_aud = download_audio_head_from_url(source_url, raw_aud, head_seconds=w_len, start_seconds=w_start)
+                    ok = extract_audio(dl_aud, wav_aud)
+                    if not ok or not os.path.exists(wav_aud) or os.path.getsize(wav_aud) == 0:
+                        import shutil
+                        shutil.copyfile(dl_aud, wav_aud)
+                    if os.path.exists(dl_aud) and dl_aud != wav_aud:
+                        try: os.remove(dl_aud)
+                        except Exception: pass
+                except Exception as aud_err:
+                    logger.warning(f"Stream multi-clip audio window @{w_start:.1f}s failed: {aud_err}")
+                    continue
+
+                win_energy = analyze_audio_energy(wav_aud)
+                cand = find_instant_first_candidate(
+                    audio_path=wav_aud,
+                    duration=w_len,
+                    audio_energy=win_energy,
+                    gaming_layout=gaming_layout,
+                    context_document=doc_text
+                )
+                try: os.remove(wav_aud)
+                except Exception: pass
+
+                cand["start_time"] = round(w_start + float(cand["start_time"]), 2)
+                cand["end_time"] = round(min(duration, w_start + float(cand["end_time"])), 2)
+                cand["duration"] = round(max(10.0, cand["end_time"] - cand["start_time"]), 2)
+
+                if any(abs(cand["start_time"] - ps) < 40.0 for ps in picked_starts):
+                    continue
+
+                sec_verify_path = str(UPLOAD_DIR / f"{project_id}_bg_verify_{w_idx}.mp4")
+                try:
+                    sec_file = download_clip_section_from_url(
+                        source_url, cand["start_time"], cand["end_time"], sec_verify_path
+                    )
+                except Exception as sec_err:
+                    logger.warning(f"Stream multi-clip video download @{cand['start_time']:.1f}s failed: {sec_err}")
+                    continue
+
+                vis = sample_section_visuals(sec_file)
+                is_static_card = (vis["avg_motion"] < 2.5 and vis["face_hits"] == 0)
+                g_check = verify_clip_frames_with_gemini(
+                    vis["frame_bytes"],
+                    project_title=proj.get("title", ""),
+                    category=cand.get("category", "Highlight Moment"),
+                    context_document=doc_text
+                )
+                if is_static_card or not bool(g_check.get("is_valid", True)):
+                    logger.info(f"Rejected BG candidate @{cand['start_time']:.1f}s: {g_check.get('reason')}")
+                    try: os.remove(sec_file)
+                    except Exception: pass
+                    continue
+
+                if g_check.get("oneliner"):
+                    cand["hook"] = g_check["oneliner"]
+                    cand["_verified_oneliner"] = g_check["oneliner"]
+                if g_check.get("title"):
+                    cand["title"] = g_check["title"]
+                if g_check.get("reason"):
+                    cand["reason"] = g_check["reason"]
+
+                cand["_precut_video_path"] = sec_file
+                picked_starts.append(cand["start_time"])
+
+                clip_id = str(uuid.uuid4())
+                cand["id"] = clip_id
+                cand["project_id"] = project_id
+                cand["clip_index"] = len(rendered_clips_map) + 1
+                cand["aspect_ratio"] = aspect_ratio
+                cand["caption_style"] = caption_style
+                cand["reframe_strategy"] = effective_strategy
+                cand["status"] = "rendering"
+                insert_clip(cand)
+
+                render_clip_worker(cand)
+
+            broadcast_progress(
+                project_id, "completed", "completed", 100.0,
+                f"Studio Complete! {len(rendered_clips_map)}/{target_clips} clip(s) rendered & ready for export.",
+                extra={
+                    "total_clips": target_clips,
+                    "rendered_count": len(rendered_clips_map),
+                    "active_tasks": {"ingest": "done", "audio": "done", "visual": "done", "render": "done"}
+                }
+            )
+            return
+
         transcript_data = {"segments": [], "text": ""}
         scene_cuts = []
         motion_energy = []
@@ -622,7 +748,6 @@ class ProcessingWorker:
             # Full timeline transcription & scene detection for remaining clips
             with concurrent.futures.ThreadPoolExecutor(max_workers=2) as executor:
                 def run_bg_audio():
-                    # If stream and audio was only head, download full audio if needed
                     if has_stream_source and duration > 600.0:
                         try:
                             full_raw = str(AUDIO_DIR / f"{project_id}_full_audio")
@@ -657,6 +782,8 @@ class ProcessingWorker:
         if is_cancelled(project_id): return
 
         # Select remaining clips (guaranteed non-overlapping with clip #1)
+        if audio_energy is None and os.path.exists(audio_path):
+            audio_energy = analyze_audio_energy(audio_path)
         analysis_input = video_path if (os.path.exists(video_path)) else audio_path
         all_best = select_best_clips(
             analysis_input, transcript_data, duration,
