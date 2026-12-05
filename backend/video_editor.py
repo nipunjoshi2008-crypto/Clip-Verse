@@ -4,7 +4,8 @@ import logging
 from pathlib import Path
 from typing import Dict, Any, List, Optional
 
-from backend.config import CLIPS_DIR, SUBTITLE_DIR, EXPORT_DIR
+from backend.config import CLIPS_DIR, SUBTITLE_DIR, EXPORT_DIR, DEFAULT_BG_MUSIC
+from backend.db import get_setting
 from backend.ffmpeg_locator import get_ffmpeg_binary
 from backend.video_engine import (
     probe_video, analyze_speaker_framing, get_hardware_encoder, detect_gaming_layout
@@ -140,7 +141,9 @@ def render_clip(
     is_precut_section: bool = False,
     section_start_offset: float = 0.0,
     cam_crop: Optional[Dict[str, int]] = None,
-    game_crop: Optional[Dict[str, int]] = None
+    game_crop: Optional[Dict[str, int]] = None,
+    bg_music_path: Optional[str] = None,
+    bg_music_volume: Optional[float] = None
 ) -> bool:
     """
     Cut and render video clip with exact aspect ratio reframing,
@@ -245,7 +248,34 @@ def render_clip(
     seek_time = section_start_offset if is_precut_section else start_time
     ffmpeg_bin = get_ffmpeg_binary()
 
-    def build_cmd(encoder_name: str, encoder_flags: List[str]):
+    # Resolve persistent background music track (slightly low volume underneath main audio)
+    bg_enabled = bool(get_setting("bg_music_enabled", True))
+    bg_vol = float(bg_music_volume if bg_music_volume is not None else get_setting("bg_music_volume", 0.14))
+    resolved_bgm = bg_music_path if bg_music_path is not None else (
+        str(DEFAULT_BG_MUSIC) if (bg_enabled and DEFAULT_BG_MUSIC.exists()) else None
+    )
+    use_bgm = bool(resolved_bgm and os.path.exists(resolved_bgm))
+
+    def compose_filter(video_fc: str) -> str:
+        if not use_bgm:
+            return video_fc
+        fade_out_start = max(0.0, clip_dur - 0.8)
+        bgm_chain = (
+            f"[1:a]atrim=0:{clip_dur:.2f},asetpts=PTS-STARTPTS,"
+            f"volume={bg_vol:.3f},afade=t=in:st=0:d=0.6,afade=t=out:st={fade_out_start:.2f}:d=0.8"
+        )
+        if meta["has_audio"]:
+            main_chain = "[0:a]dynaudnorm=f=150:g=15[main_a];" if normalize_audio else "[0:a]anull[main_a];"
+            return (
+                f"{video_fc}[vout];"
+                f"{main_chain}{bgm_chain}[bgm];"
+                f"[main_a][bgm]amix=inputs=2:duration=first:dropout_transition=2:normalize=0[aout]"
+            )
+        else:
+            return f"{video_fc}[vout];{bgm_chain}[aout]"
+
+    def build_cmd(encoder_name: str, encoder_flags: List[str], video_fc: str = filter_complex):
+        fc_str = compose_filter(video_fc)
         c = [
             ffmpeg_bin,
             "-y",
@@ -253,12 +283,16 @@ def render_clip(
         ]
         if seek_time > 0:
             c.extend(["-ss", str(seek_time)])
+        c.extend(["-i", video_path])
+        if use_bgm:
+            c.extend(["-stream_loop", "-1", "-i", resolved_bgm])
         c.extend([
-            "-i", video_path,
             "-t", str(clip_dur),
-            "-filter_complex", filter_complex
+            "-filter_complex", fc_str
         ])
-        if normalize_audio and meta["has_audio"]:
+        if use_bgm:
+            c.extend(["-map", "[vout]", "-map", "[aout]"])
+        elif normalize_audio and meta["has_audio"]:
             c.extend(["-af", "dynaudnorm=f=150:g=15"])
         c.extend(["-c:v", encoder_name])
         c.extend(encoder_flags)
@@ -274,7 +308,7 @@ def render_clip(
     hw_encoder, hw_flags = get_hardware_encoder()
     cmd = build_cmd(hw_encoder, hw_flags)
 
-    logger.info(f"Rendering clip ({aspect_ratio}, {reframe_strategy}) with [{hw_encoder}] -> {output_path}")
+    logger.info(f"Rendering clip ({aspect_ratio}, {reframe_strategy}, bgm={use_bgm}) with [{hw_encoder}] -> {output_path}")
     try:
         res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     except FileNotFoundError:
@@ -297,11 +331,7 @@ def render_clip(
         if any(k in err_msg.lower() for k in ["ass", "subtitles", "filter"]):
             logger.warning("ASS subtitle filter unavailable, rendering clean video short...")
             clean_filter_complex = filter_complex.replace(sub_filter, "")
-            clean_cmd = build_cmd("libx264", ["-preset", "ultrafast", "-crf", "22"])
-            # Replace filter_complex in clean_cmd
-            for i, arg in enumerate(clean_cmd):
-                if arg == "-filter_complex" and i + 1 < len(clean_cmd):
-                    clean_cmd[i + 1] = clean_filter_complex
+            clean_cmd = build_cmd("libx264", ["-preset", "ultrafast", "-crf", "22"], video_fc=clean_filter_complex)
             try:
                 res = subprocess.run(clean_cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
             except Exception as e:

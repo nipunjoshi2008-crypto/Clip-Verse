@@ -2,6 +2,8 @@ import os
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+ASSETS_DIR = BASE_DIR / "backend" / "assets"
+DEFAULT_BG_MUSIC = ASSETS_DIR / "bg_music.mp3"
 IS_VERCEL = bool(os.getenv("VERCEL"))
 STORAGE_DIR = Path("/tmp/storage") if IS_VERCEL else (BASE_DIR / "storage")
 UPLOAD_DIR = STORAGE_DIR / "uploads"
@@ -32,6 +34,8 @@ DEFAULT_CONFIG = {
     "caption_style": "bold_yellow",  # 'bold_yellow', 'cyan_burst', 'modern_white', 'minimal'
     "caption_font_size": 24,
     "audio_normalization": True,
+    "bg_music_enabled": True,
+    "bg_music_volume": 0.14,
     "add_hook_banner": True,
     "max_upload_size_gb": 10
 }
